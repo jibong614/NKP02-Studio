@@ -54,7 +54,8 @@ function apply(i){
  prefs.lastPanel=themes[i].panel||null
  if(themes[i]?.opacity===100)post('cancelWait')
  prefs.idx=i;prefs.on=true;temporary=false;startAt=Date.now();persist();tick(true)
- if(view=='themes')gallery()
+ if(view==='themes'&&$('cycle'))$('cycle').checked=prefs.rotate
+ if(view=='themes'&&themeTab==='layout')gallery()
 }
 window.revealSource=()=>{if(themes[active]?.opacity===100)off();if(black&&!physical){black=false;lights()}}
  function route(k){
@@ -77,7 +78,7 @@ window.revealSource=()=>{if(themes[active]?.opacity===100)off();if(black&&!physi
   else page.innerHTML='<div class="card"><h3>화면 프리셋</h3><p>현재 화면과 테마, 밝기, 오버레이를 함께 저장하고 단축키로 전환할 수 있습니다.</p><p>프리셋 파일을 불러오지 못했습니다. Studio를 다시 시작하세요.</p></div>'
  }
  if(k=='settings')settingsPage()
- if(k=='themes'){themeQuery='';themeFamily='';gallery()}
+ if(k=='themes'){themeQuery='';themeFamily='';themeCategory='';themeTab='browse';favoritesOnly=false;themeScroll=0;gallery()}
  if(k=='hardware'){hardwarePage();post('specs')}
  if(k=='editor'){editorIndex=prefs.idx;selected=0;undo=[];editor()}
  tick(true)
@@ -154,9 +155,11 @@ function tick(force=false){
  if(!choices.length){prefs.rotate=false;note('순환에 사용할 테마를 체크해주세요.')}
  else prefs.idx=choices[(choices.indexOf(prefs.idx)+1)%choices.length]
  inheritPanel(themes[prefs.idx])
- startAt=Date.now();persist();if(view=='themes'&&!page.contains(document.activeElement))gallery()
+ startAt=Date.now();persist();
  }
+ const previousActive=active
  active=focus?-3:saver?-2:game?prefs.gameIndex:prefs.on?prefs.idx:-1
+ if(view==='themes'&&previousActive!==active)syncThemeSelection(previousActive)
  let theme=focus||themes[active]
  if(saver){let sec=Math.floor(Date.now()/1000)
  theme=preset('휴식','#030608','#030608',[W('CLOCK',4+sec%51,8+(sec*7)%60,88,'#668188')],[W('CLOCK',3+sec%20,7+(sec*7)%80,56,'#668188','',76)])}
@@ -187,6 +190,11 @@ function tick(force=false){
 let audioOn=false,lastPeakPaint=0
 let imageRefreshPending=false
 const loadedPictures=new Set()
+function usesThemeSheet(theme,url){
+ const photo=photos[theme.scene]
+ if(photo?.tile!=null)return url==='cute.png'
+ return photo?.strip!=null&&(url===sheetImage(photo,false)||url===sheetImage(photo,true))
+}
 function refreshThemeImages(url){
  loadedPictures.add(url)
  if(imageRefreshPending)return
@@ -194,24 +202,58 @@ function refreshThemeImages(url){
  requestAnimationFrame(()=>{
   imageRefreshPending=false
  if(view=='themes')themes.forEach((t,i)=>{
-  if(!(photos[t.scene]?.group==='cute'&&loadedPictures.has('cute.png'))&&!loadedPictures.has(t.image)&&!loadedPictures.has('scenery/'+t.scene+'.jpg')&&
+  if(![...loadedPictures].some(url=>usesThemeSheet(t,url))&&!loadedPictures.has(t.image)&&!loadedPictures.has('scenery/'+t.scene+'.jpg')&&
      !loadedPictures.has('scenery/'+t.scene+'-wide.jpg')&&!loadedPictures.has('scenery/'+t.scene+'-sky.jpg')&&!loadedPictures.has(album))return
   const canvas=$('tiles')?.children[i]?.querySelector('canvas')
   if(!canvas?.dataset.ready)return
   const bounds=canvas.getBoundingClientRect()
-  if(bounds.width&&bounds.bottom>=-350&&bounds.top<=innerHeight+350)paint(canvas,t,false,-1,true)
+  if(bounds.width&&bounds.bottom>=-350&&bounds.top<=innerHeight+350)paintThemeTile(canvas,t)
  })
  if(view==='themes'){
   const theme=themes[prefs.idx]
-  if([...loadedPictures].some(url=>(url==='cute.png'&&photos[theme.scene]?.group==='cute')||url===theme.image||url.startsWith('scenery/'+theme.scene+'.')||url.startsWith('scenery/'+theme.scene+'-')))refreshPanelChoices()
+  if([...loadedPictures].some(url=>usesThemeSheet(theme,url)||url===theme.image||url.startsWith('scenery/'+theme.scene+'.')||url.startsWith('scenery/'+theme.scene+'-')))refreshPanelChoices()
  }
  loadedPictures.clear()
  if(view=='editor')redraw()
  if(active>=0)tick(true)
  })
 }
-let themeQuery='',themeFamily=''
+let themeQuery='',themeFamily='',themeCategory=''
 let tileObserver
+let themeTab='browse',favoritesOnly=false,artOnly=false,themeScroll=0
+function setThemeTab(tab){
+ themeScroll=$('tiles')?.scrollTop??themeScroll
+ themeTab=tab
+ gallery()
+}
+function paintThemeTile(canvas,t){
+ const art=artOnly&&(t.scene||t.image)
+ paint(canvas,art?{...t,panel:{id:'free',shade:0,wide:[],tall:[]}}:t,false,-1,true)
+}
+function syncThemeSelection(previous){
+ if(themeTab==='layout'){
+  if($('panelControls')?.dataset.index!==String(prefs.idx))gallery()
+  return
+ }
+ for(const i of [previous,active]){
+  const tile=$('tiles')?.children[i]
+  if(!tile)continue
+  tile.classList.toggle('active',i===active)
+  tile.querySelector('.themePreview').setAttribute('aria-pressed',String(i===active))
+  if(i===active&&tile.querySelector('canvas').dataset.ready)paintThemeTile(tile.querySelector('canvas'),themes[i])
+ }
+}
+const themeIcons={
+ browse:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ layout:'M3 4h18v16H3z M10 4v16 M10 12h11',
+ rotate:'M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5 M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5',
+ star:'M12 2l3 6.4 7 .9-5.1 5 .9 7-5.8-3.2-6 3.2 1-7-5-5 7-.9z',
+ edit:'M4 16 17 3l4 4-13 13-5 1z M14 6l4 4',
+ copy:'M8 8h13v13H8z M15 5V3H3v12h2',
+ trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6'
+}
+function themeIcon(key){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+themeIcons[key]+'"/></svg>'}
 function gallery(){
  tileObserver??=new IntersectionObserver(entries=>{
  for(const entry of entries){
@@ -219,24 +261,47 @@ function gallery(){
   const canvas=entry.target
   const theme=themes[Number(canvas.dataset.theme)]
   canvas.dataset.ready='1'
-  if(theme)paint(canvas,theme,false,-1,true)
+  if(theme)paintThemeTile(canvas,theme)
  }
 },{rootMargin:'350px'})
  tileObserver.disconnect()
- const previousScroll=window.scrollY
- page.innerHTML=`<div class="card" id="panelControls"></div><div class="themeTools">
-  <div class="flow"><input type="search" id="themeSearch" placeholder="테마 검색" aria-label="테마 검색">
-   <div class="grow"></div><button onclick="post('import')">가져오기</button>
-   <button onclick="post('export|'+JSON.stringify(themes[prefs.idx]))">내보내기</button>
-   <button class="prime" onclick="newTheme()">＋ 새 테마</button></div>
-  <div class="flow themeOptions"><label><input id="stack" type="checkbox">테마 위에 오버레이</label>
-   <label><input id="cycle" type="checkbox">전체 순환</label><label>기본 간격<input id="duration" type="number" min="5" max="86400" value="${prefs.seconds}">초</label>
-  </div></div>
+ const layoutScroll=page.querySelector('.layoutScroll')?.scrollTop||0
+ const scroll=$('tiles')?.scrollTop??themeScroll
+ const layout=themeTab==='layout',rotation=themeTab==='rotate'
+ page.innerHTML=`<div class="flow themeNav">
+  ${[['browse','테마 목록'],['layout','레이아웃 템플릿'],['rotate','순환 설정']].map(([key,label])=>`<button class="bare" aria-pressed="${themeTab===key}" onclick="setThemeTab('${key}')">${themeIcon(key)}${tr(label)}</button>`).join('')}
+  <div class="grow"></div>
+  <button class="mini" onclick="post('import')">가져오기</button>
+  <button class="mini" onclick="post('export|'+JSON.stringify(themes[prefs.idx]))">내보내기</button>
+  <button class="mini prime" onclick="newTheme()">＋ 새 테마</button></div>`
+ if(layout){
+  page.insertAdjacentHTML('beforeend',`<div class="layoutScroll"><label><input id="stack" type="checkbox">테마 위에 오버레이</label><div class="card" id="panelControls" data-index="${prefs.idx}"></div></div>`)
+  panelControls()
+  page.querySelector('.layoutScroll').scrollTop=layoutScroll
+  $('stack').checked=!!prefs.showOverTheme
+  $('stack').onchange=e=>{prefs.showOverTheme=e.target.checked;persist();tick(true)}
+  return
+ }
+ page.insertAdjacentHTML('beforeend',`<div class="flow themeSearchBar">
+  <div class="searchField">${themeIcon('search')}<input type="search" id="themeSearch" placeholder="이름·태그 검색" aria-label="이름·태그 검색"></div>
+  <button class="mini favorite" aria-pressed="${favoritesOnly}" onclick="favoritesOnly=!favoritesOnly;filterThemes()">${themeIcon('star')}즐겨찾기</button>
+  <label><input type="checkbox" id="artOnly">배경만 보기</label>
+  <div class="grow"></div><small id="themeCount" aria-live="polite"></small>
+  <button class="bare mini" onclick="locateTheme()">현재 테마 찾기</button>
+  <button class="bare mini" id="clearSearch" onclick="clearThemeSearch()">필터 초기화</button></div>
+  <div class="flow familyFilter" id="categoryFilter" aria-label="테마 대분류"></div>
   <div class="flow familyFilter" id="familyFilter" aria-label="테마 모음"></div>
-  <div class="tiles" id="tiles"></div><p id="themeEmpty" hidden>검색 결과가 없습니다.</p>`
- panelControls()
- $('stack').checked=!!prefs.showOverTheme
- $('stack').onchange=e=>{prefs.showOverTheme=e.target.checked;persist();tick(true)}
+  <div class="flow themeOptions" ${rotation?'':'hidden'}><label><input id="cycle" type="checkbox">전체 순환</label><label>기본 간격<input id="duration" type="number" min="5" max="86400" value="${prefs.seconds}">초</label>
+  <div class="grow"></div><small>순환 포함</small><b id="cycleCount"></b><button class="mini" onclick="includeResults(true)">결과 전체 포함</button><button class="mini" onclick="includeResults(false)">결과 전체 제외</button></div>
+  <div class="tiles" id="tiles"></div><p id="themeEmpty" hidden>검색 결과가 없습니다.</p>`)
+ $('artOnly').checked=artOnly
+ $('artOnly').onchange=e=>{
+  artOnly=e.target.checked
+  for(const canvas of $('tiles').querySelectorAll('[data-ready]')){
+   if(canvas.getBoundingClientRect().width)paintThemeTile(canvas,themes[canvas.dataset.theme])
+  }
+ }
+ $('cycleCount').textContent=themes.filter(t=>!t.skip).length
  $('cycle').checked=prefs.rotate
  $('cycle').onchange=e=>{
   prefs.rotate=e.target.checked
@@ -246,30 +311,71 @@ function gallery(){
   apply(themes[prefs.idx].skip?first:prefs.idx)
  }
  $('duration').onchange=e=>{prefs.seconds=e.target.value=clamp(e.target.value,5,86400);startAt=Date.now();persist()}
- for(const [family,label] of Object.entries({'':'전체',...themeFamilies})){
-  const button=document.createElement('button')
-  const count=family?themes.filter(t=>themeGroup(t)===family).length:themes.length
-  button.textContent=label+' '+count
-  button.dataset.family=family
-  button.onclick=()=>{themeFamily=family;filterThemes()}
-  $('familyFilter').append(button)
+ const counts={}
+ for(const t of themes){
+  const family=themeGroup(t)
+  counts[family]=(counts[family]||0)+1
  }
+ function filterButton(container,key,label,count,select){
+  const button=document.createElement('button')
+  button.textContent=label+' '+count
+  button.dataset.family=key
+  button.onclick=select
+  container.append(button)
+ }
+ function selectCategory(category){
+  themeCategory=category
+  themeFamily=''
+  showFamilies()
+  filterThemes()
+ }
+ function showFamilies(){
+  const group=$('familyFilter')
+  group.replaceChildren()
+  const families=themeCategories[themeCategory]||[]
+  group.hidden=families.length<2
+  if(group.hidden)return
+  const select=key=>{themeFamily=key;filterThemes()}
+  filterButton(group,'','전체',families.reduce((sum,key)=>sum+(counts[key]||0),0),()=>select(''))
+  for(const key of families)filterButton(group,key,themeFamilies[key],counts[key]||0,()=>select(key))
+ }
+ filterButton($('categoryFilter'),'','전체',themes.length,()=>selectCategory(''))
+ for(const [category,families] of Object.entries(themeCategories)){
+  const count=families.reduce((sum,key)=>sum+(counts[key]||0),0)
+  const label=families.length===1?themeFamilies[families[0]]:category
+  filterButton($('categoryFilter'),category,label,count,()=>selectCategory(category))
+ }
+ showFamilies()
  const search=$('themeSearch')
  search.value=themeQuery
  search.oninput=()=>{themeQuery=search.value;filterThemes()}
  themes.forEach((t,i)=>{
   const el=document.createElement('div')
   el.className='tile'+(active===i?' active':'')
-  el.innerHTML=`<button class="themePreview" aria-label="${esc(t.name)} 적용"><canvas></canvas></button>
-   <div class="line"><b title="${esc(t.name)}">${esc(t.name)}</b><button class="mini ${active===i?'active':''}" onclick="apply(${i})">${active===i?'적용 중':'적용'}</button></div>
-   <div class="tileActions"><button class="bare" onclick="editAt(${i})">편집</button><button class="bare" onclick="copyTheme(${i})">복제</button><button class="bare" onclick="removeTheme(${i})">삭제</button></div>
-   <div class="line rotation"><label><input type="checkbox" class="include">순환 포함</label>
-    <label><input type="number" min="0" max="86400" class="period" title="0초는 기본 간격을 사용합니다" aria-label="개별 표시 시간">초</label></div>`
-  const cb=el.querySelector('.include'),sec=el.querySelector('.period')
-  cb.checked=!t.skip
-  cb.onchange=()=>{t.skip=!cb.checked;saveThemes();if(themes.every(x=>x.skip)){prefs.rotate=false;$('cycle').checked=false;persist()}}
-  sec.value=t.duration||0
-  sec.onchange=()=>{let n=Math.round(+sec.value);sec.value=t.duration=n?clamp(n,5,86400):0;saveThemes()}
+  el.innerHTML=`<button class="themePreview" aria-pressed="${active===i}" aria-label="${esc(tr(t.name))} ${tr('적용')}"><canvas></canvas></button>
+   <div class="tileActions">
+    <button class="bare favorite" aria-pressed="${!!t.favorite}" title="즐겨찾기" aria-label="즐겨찾기">${themeIcon('star')}</button>
+    <button class="bare themeName" title="${esc(t.name)}" onclick="apply(${i})"><b>${esc(t.name)}</b></button>
+    <small class="selectedTheme">적용 중</small>
+    ${rotation?'':`<button class="bare" title="편집" aria-label="편집" onclick="editAt(${i})">${themeIcon('edit')}</button>
+    <button class="bare" title="복제" aria-label="복제" onclick="copyTheme(${i})">${themeIcon('copy')}</button>
+    <button class="bare deleteTheme" title="삭제" aria-label="삭제" onclick="removeTheme(${i})">${themeIcon('trash')}</button>`}
+   </div>`
+  el.querySelector('.favorite').onclick=e=>{
+   t.favorite=!t.favorite
+   if(!saveThemes())t.favorite=!t.favorite
+   e.currentTarget.setAttribute('aria-pressed',String(t.favorite))
+   if(favoritesOnly)filterThemes(false)
+  }
+  if(rotation){
+   el.insertAdjacentHTML('beforeend',`<div class="line rotation"><label><input type="checkbox" class="include">순환 포함</label>
+    <label><input type="number" min="0" max="86400" class="period" title="0초는 기본 간격을 사용합니다" aria-label="개별 표시 시간">초</label></div>`)
+   const cb=el.querySelector('.include'),sec=el.querySelector('.period')
+   cb.checked=!t.skip
+   cb.onchange=()=>{t.skip=!cb.checked;saveRotation()}
+   sec.value=t.duration||0
+   sec.onchange=()=>{let n=Math.round(+sec.value);sec.value=t.duration=n?clamp(n,5,86400):0;saveThemes()}
+  }
   $('tiles').append(el)
   el.querySelector('.themePreview').onclick=()=>apply(i)
   const canvas=el.querySelector('canvas')
@@ -277,26 +383,62 @@ function gallery(){
   tileObserver.observe(canvas)
  })
  filterThemes()
- window.scrollTo(0,previousScroll)
+ $('tiles').scrollTop=scroll
 }
-function filterThemes(){
- const query=themeQuery.trim().toLocaleLowerCase()
+function saveRotation(){
+ saveThemes()
+ const count=themes.filter(t=>!t.skip).length
+ $('cycleCount').textContent=count
+ if(!count){prefs.rotate=false;$('cycle').checked=false;persist()}
+}
+function includeResults(include){
+ for(const [i,tile] of [...$('tiles').children].entries()){
+  if(tile.hidden)continue
+  themes[i].skip=!include
+  tile.querySelector('.include').checked=include
+ }
+ saveRotation()
+}
+function locateTheme(){
+ clearThemeSearch()
+ const tile=$('tiles').children[active>=0?active:prefs.idx]
+ tile.scrollIntoView({block:'center'})
+ tile.querySelector('.themePreview').focus({preventScroll:true})
+}
+function clearThemeSearch(){
+ themeQuery=themeFamily=themeCategory=''
+ favoritesOnly=false
+ $('themeSearch').value=''
+ $('categoryFilter').firstElementChild.click()
+}
+function filterThemes(reset=true){
+ if(reset)$('tiles').scrollTop=0
+ $('clearSearch').disabled=!(themeQuery||themeCategory||favoritesOnly)
+ document.querySelector('.themeSearchBar .favorite').setAttribute('aria-pressed',String(favoritesOnly))
+ const terms=themeQuery.toLocaleLowerCase().split(/\s+/).filter(Boolean)
  let count=0
  for(const [i,el] of [...$('tiles').children].entries()){
   const t=themes[i]
-  el.hidden=(themeFamily!==''&&themeGroup(t)!==themeFamily)||![t.name,tr(t.name)].some(name=>name.toLocaleLowerCase().includes(query))
+  const family=themeGroup(t)
+  const matchesCategory=!themeCategory||themeCategories[themeCategory].includes(family)
+  const keywords=[t.name,themeFamilies[family],photos[t.scene]?.tags||'']
+  const searchable=keywords.concat(keywords.map(tr)).join(' ').toLocaleLowerCase()
+  el.hidden=favoritesOnly&&!t.favorite||!matchesCategory||!!themeFamily&&family!==themeFamily||!terms.every(term=>searchable.includes(term))
   if(!el.hidden)count++
  }
- for(const button of $('familyFilter').children){
-  const selected=button.dataset.family===themeFamily
-  button.classList.toggle('active',selected)
-  button.setAttribute('aria-pressed',String(selected))
+ for(const [id,key] of [['categoryFilter',themeCategory],['familyFilter',themeFamily]]){
+  for(const button of $(id).children){
+   const selected=button.dataset.family===key
+   button.classList.toggle('active',selected)
+   button.setAttribute('aria-pressed',String(selected))
+  }
  }
+ $('themeCount').textContent=count+' / '+themes.length
  $('themeEmpty').hidden=count!==0
 }
 function editAt(i){undo=[];route('editor');editorIndex=i;editor();tick(true)}
 function newTheme(){themes.push({...preset('내 테마 '+(themes.length+1),'#0d1425','#20385d',[W('CLOCK',6,23,124)]),panel:null});saveThemes();editAt(themes.length-1)}
-function copyTheme(i){let t=structuredClone(themes[i]);t.id='';t.name+=' 복사';themes.push(t);if(!saveThemes()){themes.pop();return}gallery()}
+function copyTheme(i){let t=structuredClone(themes[i]);t.id='';t.favorite=false;t.name+=' 복사';themes.push(t);if(!saveThemes()){themes.pop();return}gallery()}
 function removeTheme(i){
  if(themes.length<=1)return note('마지막 테마는 남겨두세요.')
  if(!confirm(tr(themes[i].name)+' · '+tr('테마를 삭제할까요?')))return

@@ -23,7 +23,10 @@ Object.assign(preset('영상 위 미니 바','#000000','#000000',[W('CLOCK',3,6,
  ...moodSeries.map(moodTheme),
  ...seasonSeries.map(moodTheme),
  ...occasionSeries.map(moodTheme),
- ...cuteSeries.map(moodTheme)
+ ...cuteSeries.map(moodTheme),
+ ...storybookSeries.map(moodTheme),
+ ...collectionSeries.map(moodTheme),
+ ...panoramaSeries.map(moodTheme)
 ]
 function upgradeFanWidget(v){
  const match=/^(BAR )?FAN ([1-4]) %$/.exec(v.key)
@@ -37,7 +40,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0))
 function cleanTheme(o){
  if(!o||!Array.isArray(o.wide)||!Array.isArray(o.tall))throw Error()
  const list=arr=>arr.slice(0,32).filter(Boolean).map(upgradeFanWidget).filter(v=>v&&kinds.includes(v.key)).map(v=>({...W(v.key,clamp(v.x,0,99),clamp(v.y,0,99),clamp(v.size,v.style==='segments'?5:10,440),cleanColor(v.color,ink),String(v.text||'').slice(0,80),clamp(v.width,3,100)),bold:!!v.bold,lock:!!v.lock,style:['label','number','light','segments','dial'].includes(v.style)?v.style:''}))
- return {...(o.freeLayout?.id==='free'?{freeLayout:cleanPanel(o.freeLayout)}:{}),...(Object.hasOwn(o,'panel')?{panel:cleanPanel(o.panel)}:{}),id:typeof o.id==='string'?o.id:'',...preset(String(o.name||'내 테마').slice(0,26),cleanColor(o.bg,'#102030'),cleanColor(o.end,'#163454'),list(o.wide),list(o.tall)),scene:(Object.hasOwn(sceneNames,o.scene)||Object.hasOwn(photos,o.scene))?o.scene:'',skip:!!o.skip,duration:o.duration?clamp(o.duration,5,86400):0,opacity:clamp(o.opacity,0,100),image:typeof o.image=='string'&&o.image.length<1300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.image)?o.image:''}
+ return {...(o.freeLayout?.id==='free'?{freeLayout:cleanPanel(o.freeLayout)}:{}),...(Object.hasOwn(o,'panel')?{panel:cleanPanel(o.panel)}:{}),id:typeof o.id==='string'?o.id:'',...preset(String(o.name||'내 테마').slice(0,26),cleanColor(o.bg,'#102030'),cleanColor(o.end,'#163454'),list(o.wide),list(o.tall)),scene:(Object.hasOwn(sceneNames,o.scene)||Object.hasOwn(photos,o.scene))?o.scene:'',favorite:!!o.favorite,skip:!!o.skip,duration:o.duration?clamp(o.duration,5,86400):0,opacity:clamp(o.opacity,0,100),image:typeof o.image=='string'&&o.image.length<1300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.image)?o.image:''}
 }
 const legacyScenes={AutumnLeaves:'ridge',Medical:'metro',Reflection:'stars',Seascape:'sea'}
 function upgradeTheme(o){
@@ -46,7 +49,7 @@ function upgradeTheme(o){
  const replacement=sceneTheme(scene)
  const previous=cleanTheme(o)
  if(o.name!==o.official||o.image)return {...previous,scene}
- return {...replacement,id:previous.id,skip:previous.skip,duration:previous.duration,opacity:previous.opacity}
+ return {...replacement,id:previous.id,favorite:previous.favorite,skip:previous.skip,duration:previous.duration,opacity:previous.opacity}
 }
 const savedThemes=read('studioThemes',null)
 let themes=savedThemes?.map(upgradeTheme)||factories()
@@ -55,7 +58,7 @@ if(savedThemes&&(read('animalSeriesV1',false)||read('animalLayoutsV2',false))&&!
  themes=themes.map(t=>{
   const animal=animalSeries.find(a=>a.scene===t.scene&&a.name===t.name)
   if(!animal||t.image)return t
-  return {...animalTheme(animal),id:t.id,skip:t.skip,duration:t.duration,opacity:t.opacity}
+  return {...animalTheme(animal),id:t.id,favorite:t.favorite,skip:t.skip,duration:t.duration,opacity:t.opacity}
  })
 }
 const collections=[
@@ -66,7 +69,10 @@ const collections=[
  ['moodSeriesV1',moodSeries.map(moodTheme)],
  ['seasonSeriesV1',seasonSeries.map(moodTheme)],
  ['occasionSeriesV1',occasionSeries.map(moodTheme)],
- ['cuteSeriesV1',cuteSeries.map(moodTheme)]
+ ['cuteSeriesV1',cuteSeries.map(moodTheme)],
+ ['storybookSeriesV1',storybookSeries.map(moodTheme)],
+ ['collectionSeriesV1',collectionSeries.map(moodTheme)],
+ ['panoramaSeriesV1',panoramaSeries.map(moodTheme)]
 ]
 const pendingCollections=collections.filter(([key])=>!read(key,false))
 if(pendingCollections.length){

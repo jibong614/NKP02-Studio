@@ -669,22 +669,32 @@ function cuteBackground(g,photo,tall,plain){
  }
  g.restore()
 }
+const storybookSeries=[
+ {scene:'cloudvillage',name:'별빛 구름 마을',accent:'#ffe2a5',metrics:['CPU','GPU']},
+ {scene:'mushroomtrail',name:'버섯집 숲길',accent:'#cff4b3',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'caketown',name:'딸기 케이크 마을',accent:'#ffdfec',metrics:['RAM','GPU']}
+].map((item,strip)=>({...item,strip,group:'cute',side:'right'}))
+
+// Wide sheets use rows and tall sheets use columns.
+function sheetImage(photo,tall){
+ return (photo.sheet||'storybook')+'-'+(tall?'tall':'wide')+'.png'
+}
+function drawSheet(g,photo,tall,w,h){
+ const sheet=picture(sheetImage(photo,tall))
+ if(!sheet)return
+ const stripSize=(tall?sheet.width:sheet.height)/(photo.sheet?6:storybookSeries.length)
+ const start=Math.ceil(photo.strip*stripSize)+1
+ const end=Math.floor((photo.strip+1)*stripSize)-1
+ const sw=tall?end-start:sheet.width
+ const sh=tall?sheet.height:end-start
+ g.drawImage(sheet,tall?start:0,tall?0:start,sw,sh,0,0,w,h)
+}
 function moodBackground(g,photo,tall,plain){
- if(photo.group==='cute')return cuteBackground(g,photo,tall,plain)
+ if(photo.tile!=null)return cuteBackground(g,photo,tall,plain)
  const w=tall?462:1920,h=tall?1920:462
- const image=picture('scenery/'+photo.scene+(tall?'-tall':'-wide')+'.jpg')
- if(!image)return
- const scale=Math.max(w/image.width,h/image.height)
- const width=image.width*scale,height=image.height*scale
- const crop={
-  flower:.18,film:.32,lantern:.57,pages:.64,vinyl:.6,
-  bicycle:.56,magnolia:.29,lemon:.59,maple:.55,persimmon:.58,ginkgo:.64,snowlane:.42,winterlight:.54,frost:.35,
-  evergreen:.82,ribbon:.42,snowmarket:.51,pumpkin:.54,manor:.22,spellbook:.56,dawnlight:.59,roses:.48,chocolate:.51,
-  harvestmoon:.68,songpyeon:.56,reeds:.29
- }
- const fit=tall?['bicycle','magnolia','maple','persimmon','ribbon','pumpkin','spellbook','newyear','midnight','letter','songpyeon'].includes(photo.scene):['chime','newyear','midnight','letter'].includes(photo.scene)
- if(fit)g.drawImage(fittedMood(photo,image,tall,w,h),0,0)
- else g.drawImage(image,(w-width)*.5,(h-height)*(tall?.5:crop[photo.scene]??.5),width,height)
+ if(photo.strip!=null)drawSheet(g,photo,tall,w,h)
+ else if(photo.group==='reef')drawReef(g,photo,tall,w,h)
+ else drawMoodPhoto(g,photo,tall,w,h)
  if(plain)return
  const shade=g.createLinearGradient(0,0,tall?0:w,tall?h:0)
  const stops=tall?[[0,.52],[.34,.46],[.52,.06],[.8,0],[1,.14]]:
@@ -698,12 +708,211 @@ function moodBackground(g,photo,tall,plain){
  g.fillRect(tall?35:moodTextX(photo.scene,photo.side)+4,tall?67:46,72,3)
 }
 
-const moodPhotos=[...moodSeries,...seasonSeries,...occasionSeries,...cuteSeries]
+function drawReef(g,photo,tall,w,h){
+ const image=picture('scenery/'+photo.scene+'.jpg')
+ if(!image)return
+ const scale=Math.max(w/image.width,h/image.height)
+ const sw=w/scale,sh=h/scale
+ const [x,y]=photo.focus
+ const sx=clamp(x*image.width-sw*.5,0,image.width-sw)
+ const sy=clamp(y*image.height-sh*.5,0,image.height-sh)
+ if(!photo.shift||tall&&photo.scene!=='reef4'){
+  g.drawImage(image,sx,sy,sw,sh,0,0,w,h)
+  return
+ }
+ // Keep the animal clear of the readings. Blend the outer edge into nearby water.
+ const key=photo.scene+(tall?'-tall':'-wide')
+ if(!landscapeFrames.has(key)){
+  const frame=document.createElement('canvas')
+  frame.width=w
+  frame.height=h
+  const ctx=frame.getContext('2d')
+  const offset=tall?h*.37:w*photo.shift
+  if(tall){
+   const span=sw*1.38
+   ctx.drawImage(image,x*image.width-span/2,0,span,image.height,0,offset,w,h/1.38)
+  }else ctx.drawImage(image,sx,sy,sw,sh,-offset,0,w,h)
+  const feather=tall?ctx.createLinearGradient(0,offset,0,offset+340):
+   ctx.createLinearGradient(w-offset,0,w-offset-380,0)
+  feather.addColorStop(0,'transparent')
+  feather.addColorStop(1,'black')
+  ctx.globalCompositeOperation='destination-in'
+  ctx.fillStyle=feather
+  ctx.fillRect(0,0,w,h)
+  ctx.globalCompositeOperation='destination-over'
+  ctx.filter='blur(18px)'
+  if(tall)ctx.drawImage(image,sx,0,sw,sh*.34,-60,-60,w+120,h+120)
+  else ctx.drawImage(image,image.width*.73,sy,image.width*.27,sh,-60,-60,w+120,h+120)
+  if(landscapeFrames.size>=5)landscapeFrames.delete(landscapeFrames.keys().next().value)
+  landscapeFrames.set(key,frame)
+ }
+ g.drawImage(landscapeFrames.get(key),0,0)
+}
+
+function drawMoodPhoto(g,photo,tall,w,h){
+ const image=picture('scenery/'+photo.scene+(tall?'-tall':'-wide')+'.jpg')
+ if(!image)return
+ const scale=Math.max(w/image.width,h/image.height)
+ const width=image.width*scale,height=image.height*scale
+ const crop={
+  flower:.18,film:.32,lantern:.57,pages:.64,vinyl:.6,
+  bicycle:.56,magnolia:.29,lemon:.59,maple:.55,persimmon:.58,ginkgo:.64,snowlane:.42,winterlight:.54,frost:.35,
+  evergreen:.82,ribbon:.42,snowmarket:.51,pumpkin:.54,manor:.22,spellbook:.56,dawnlight:.59,roses:.48,chocolate:.51,
+  harvestmoon:.68,songpyeon:.56,reeds:.29
+ }
+ const fit=tall?['bicycle','magnolia','maple','persimmon','ribbon','pumpkin','spellbook','newyear','midnight','letter','songpyeon'].includes(photo.scene):['chime','newyear','midnight','letter'].includes(photo.scene)
+ if(fit)g.drawImage(fittedMood(photo,image,tall,w,h),0,0)
+ else g.drawImage(image,(w-width)*.5,(h-height)*(tall?.5:crop[photo.scene]??.5),width,height)
+}
+
+const collectionSeries=[
+ {scene:'pixel0',group:'pixel',name:'비 내리는 등불 골목',tags:'비 야경 일본',sheet:'pixel',strip:0,side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'pixel1',group:'pixel',name:'한밤의 편의점',tags:'네온 야경',sheet:'pixel',strip:1,side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'pixel2',group:'pixel',name:'노을빛 승강장',tags:'기차 역 노을',sheet:'pixel',strip:2,side:'right',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'pixel3',group:'pixel',name:'풍차 마을의 모험',tags:'게임 RPG 풍차',sheet:'pixel',strip:3,side:'right',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'pixel4',group:'pixel',name:'바닷가 열차',tags:'기차 여행 바다',sheet:'pixel',strip:4,side:'right',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'pixel5',group:'pixel',name:'다락방 오락실',tags:'게임 레트로 CRT',sheet:'pixel',strip:5,side:'right',accent:'#ffcaca',metrics:['RAM','CPU']},
+ {scene:'fantasy0',group:'fantasy',name:'구름 위의 왕국',tags:'성 하늘',sheet:'fantasy',strip:0,side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'fantasy1',group:'fantasy',name:'빛나는 버섯 숲',tags:'마법 숲',sheet:'fantasy',strip:1,side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'fantasy2',group:'fantasy',name:'마법사의 도서관',tags:'책 마법',sheet:'fantasy',strip:2,side:'right',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'fantasy3',group:'fantasy',name:'보랏빛 수정 동굴',tags:'보석 동굴',sheet:'fantasy',strip:3,side:'right',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'fantasy4',group:'fantasy',name:'폭포를 품은 공중섬',tags:'하늘 섬 폭포',sheet:'fantasy',strip:4,side:'right',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'fantasy5',group:'fantasy',name:'별을 따라 걷는 밤',tags:'밤 오두막 별',sheet:'fantasy',strip:5,side:'right',accent:'#ffcaca',metrics:['RAM','CPU']},
+ {scene:'cozy0',group:'cozy',name:'창이 열린 다락방',tags:'실내 휴식',sheet:'cozy',strip:0,side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'cozy1',group:'cozy',name:'눈 내리는 날의 벽난로',tags:'겨울 실내 눈',sheet:'cozy',strip:1,side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'cozy2',group:'cozy',name:'핑크빛 게임룸',tags:'게임 컴퓨터',sheet:'cozy',strip:2,side:'right',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'cozy3',group:'cozy',name:'햇살 가득한 서재',tags:'책 독서',sheet:'cozy',strip:3,side:'right',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'cozy4',group:'cozy',name:'빗소리 온실',tags:'식물 정원 비',sheet:'cozy',strip:4,side:'right',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'cozy5',group:'cozy',name:'해 질 녘 빵집',tags:'카페 디저트',sheet:'cozy',strip:5,side:'right',accent:'#ffcaca',metrics:['RAM','CPU']},
+ {scene:'cyber0',group:'cyber',name:'네온 야시장',tags:'야경 거리',sheet:'cyber',strip:0,side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'cyber1',group:'cyber',name:'푸른 공중도시',tags:'미래 도시',sheet:'cyber',strip:1,side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'cyber2',group:'cyber',name:'홀로그램 관제실',tags:'SF 기술',sheet:'cyber',strip:2,side:'right',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'cyber3',group:'cyber',name:'붉은 지하철',tags:'기차 역',sheet:'cyber',strip:3,side:'right',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'cyber4',group:'cyber',name:'황금빛 우주항',tags:'SF 우주',sheet:'cyber',strip:4,side:'right',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'cyber5',group:'cyber',name:'자정의 차고',tags:'오토바이 바이크',sheet:'cyber',strip:5,side:'right',accent:'#ffcaca',metrics:['RAM','CPU']},
+ {scene:'orient0',group:'orient',name:'한옥에 내린 눈',tags:'한국 전통 겨울',sheet:'orient',strip:0,side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'orient1',group:'orient',name:'먹빛 산수',tags:'수묵화 산 안개',sheet:'orient',strip:1,side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'orient2',group:'orient',name:'대숲의 돌등',tags:'대나무 숲',sheet:'orient',strip:2,side:'right',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'orient3',group:'orient',name:'강변의 연등 축제',tags:'전통 야경',sheet:'orient',strip:3,side:'right',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'orient4',group:'orient',name:'연못 위의 정자',tags:'연꽃 정원',sheet:'orient',strip:4,side:'right',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'orient5',group:'orient',name:'단풍 아래 궁궐',tags:'전통 가을',sheet:'orient',strip:5,side:'right',accent:'#ffcaca',metrics:['RAM','CPU']},
+ {scene:'reef0',group:'reef',name:'푸른 해파리 떼',tags:'수족관 해파리',focus:[.42,.42],side:'right',accent:'#a9edff',metrics:['CPU','GPU']},
+ {scene:'reef1',group:'reef',name:'물빛 동굴',tags:'바다 빛',focus:[.4,.48],side:'right',accent:'#a7ffe2',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'reef2',group:'reef',name:'수면 아래 작은 여행',tags:'바다거북 거북이',shift:.28,focus:[.48,.64],side:'left',accent:'#ffd6a6',metrics:['RAM','CPU']},
+ {scene:'reef3',group:'reef',name:'푸른 산호 정원',tags:'산호 수족관',focus:[.24,.35],side:'left',accent:'#efc6ff',metrics:['CPU','GPU']},
+ {scene:'reef4',group:'reef',name:'말미잘 속 흰동가리',tags:'열대어 물고기',shift:.34,focus:[.56,.48],side:'left',accent:'#ffdfae',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'reef5',group:'reef',name:'산호 절벽의 바다거북',tags:'산호 거북이',shift:.26,focus:[.46,.69],side:'left',accent:'#ffcaca',metrics:['RAM','CPU']}
+]
+// Each row of names follows the artwork order on both orientation sheets.
+const panoramaGroups={
+ orbit:[
+  ['화성 탐사차','화성 행성 로버'],
+  ['지구 궤도 정거장','지구 우주정거장'],
+  ['황금빛 블랙홀','중력 은하'],
+  ['달 착륙선','우주인 달'],
+  ['얼음 위의 고리 행성','토성 얼음'],
+  ['성운을 향한 항해','우주선 조종석 SF']
+ ],
+ motor:[
+  ['붉은 터널 질주','슈퍼카 빨강'],
+  ['해안의 클래식카','바다 오픈카'],
+  ['서킷의 결승선','레이싱 경주'],
+  ['오렌지 드리프트','쿠페 연기'],
+  ['모래언덕의 오프로더','사막 오프로드'],
+  ['은빛 쇼룸','전기차 실버']
+ ],
+ sweet:[
+  ['파스텔 마카롱 공장','과자 귀여움'],
+  ['초콜릿 폭포 왕국','초코 판타지'],
+  ['크루아상 골목','빵집 베이커리'],
+  ['아이스크림 설원','스키 겨울'],
+  ['블루베리 팬케이크 탑','시럽 케이크'],
+  ['민트 쿠키 마을','진저브레드 크리스마스']
+ ],
+ garden:[
+  ['유리 정원의 야자수','온실 열대'],
+  ['이끼 낀 돌계단','계곡 폭포'],
+  ['비에 젖은 몬스테라','열대우림 초록'],
+  ['해 질 녘 라벤더','보라 꽃밭'],
+  ['장미 터널 산책','꽃 산책로'],
+  ['다육식물 뜰','용설란 선인장']
+ ],
+ fluid:[
+  ['유리 고리의 빛','리퀴드 글라스'],
+  ['청록빛 비단결','홀로그램 웨이브'],
+  ['검은 대리석과 금맥','블랙 골드'],
+  ['복숭앗빛 잉크','파스텔 보라'],
+  ['프리즘의 조각','크리스털 보석'],
+  ['빛의 리본','네온 핑크 파랑']
+ ],
+ vintage:[
+  ['주황빛 카세트','음악 테이프 헤드폰'],
+  ['초록빛 브라운관','컴퓨터 모니터'],
+  ['추억의 오락실','게임 아케이드'],
+  ['골목 비디오 가게','영화 VHS'],
+  ['다이너의 주크박스','음악 카페'],
+  ['지도 위의 필름 카메라','여행 사진']
+ ],
+ voyage:[
+  ['돌다리를 건너는 증기기관차','기차 열차'],
+  ['카파도키아의 아침','열기구 일출'],
+  ['구름 위 비행','비행기 노을'],
+  ['호숫가 캠핑카','캠핑 호수'],
+  ['지중해의 돛단배','바다 요트'],
+  ['리스본의 노란 전차','트램 도시']
+ ],
+ tiny:[
+  ['나무 장난감 기차역','장난감 마을'],
+  ['블록 놀이공원','관람차 놀이동산'],
+  ['종이로 접은 계곡','공예 산'],
+  ['점토 등대 마을','항구 바다'],
+  ['뜨개질 눈 마을','양모 스키 겨울'],
+  ['책 사이 작은 거리','책장 디오라마']
+ ],
+ engine:[
+  ['황금 시계 속으로','태엽 시계'],
+  ['맞물린 강철 톱니','기어 톱니바퀴'],
+  ['초록빛 회로기판','칩 전자 PCB'],
+  ['크롬 피스톤','엔진 자동차'],
+  ['구리 배관의 증기실','스팀펑크 보일러'],
+  ['제트 터빈','엔진 팬']
+ ],
+ climate:[
+  ['들판 위 소나기','여름 비'],
+  ['보랏빛 번개','천둥 폭풍'],
+  ['안개 낀 솔숲','숲 산'],
+  ['비 갠 뒤 무지개','하늘 언덕'],
+  ['눈보라 속 굽잇길','겨울 눈'],
+  ['호수를 비추는 빛내림','구름 햇살']
+ ]
+}
+const panoramaSeries=Object.entries(panoramaGroups).flatMap(([group,items])=>
+ items.map(([name,tags],strip)=>({
+  scene:group+strip,group,name,tags,sheet:group,strip,side:'right',
+  accent:['#a9edff','#a7ffe2','#ffd6a6','#efc6ff','#ffdfae','#ffcaca'][strip],
+  metrics:[['CPU','GPU'],['CPU TEMP','GPU TEMP'],['RAM','CPU']][strip%3]
+ }))
+)
+const moodPhotos=[...panoramaSeries,...collectionSeries,...moodSeries,...seasonSeries,...occasionSeries,...cuteSeries,...storybookSeries]
 const moodScenes=new Set(moodPhotos.map(item=>item.scene))
 const photos=Object.fromEntries([...photoSeries,...animalSeries,...animalPhotos,...moodPhotos].map(item=>[item.scene,item]))
 const themeFamilies={
  ridge:'설산·산악',metro:'도시',stars:'별·오로라',sea:'바다',
- ...animalCollections,mood:'감성',...seasonNames,...occasionNames,cute:'귀여움',other:'기본·내 테마'
+ ...animalCollections,mood:'감성',...seasonNames,...occasionNames,cute:'귀여움',
+ pixel:'픽셀 아트',fantasy:'판타지',cozy:'아늑한 공간',cyber:'사이버펑크',orient:'동양풍',reef:'수중세계',
+ orbit:'우주 탐험',motor:'자동차',sweet:'디저트',garden:'식물·정원',fluid:'추상·아트',vintage:'레트로',voyage:'여행·교통',tiny:'미니어처',engine:'기계·공학',climate:'날씨',
+ other:'기본·내 테마'
+}
+const themeCategories={
+ '자연':['ridge','stars','sea','reef','garden','climate'],
+ '동물':Object.keys(animalCollections),
+ '공간·여행':['metro','cozy','orient','voyage'],
+ '일러스트':['cute','pixel','fantasy','tiny'],
+ '미래·기술':['cyber','orbit','motor','engine'],
+ '감성·예술':['mood','vintage','fluid','sweet'],
+ '계절':Object.keys(seasonNames),
+ '기념일':Object.keys(occasionNames),
+ '기능형':['other']
 }
 const themeGroup=t=>photos[t.scene]?.group||t.scene||'other'
 function photoTheme({scene,name,accent,layout,group}){

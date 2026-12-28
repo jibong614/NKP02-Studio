@@ -3,23 +3,23 @@
 
   <h1>NKP02 Studio</h1>
   <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
-  <p>게임 중에는 FPS와 온도를, 작업할 때는 필요한 창을, 쉬는 시간에는 사진과 음악을 표시하세요.</p>
+  <p>196가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
   <p>
-    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.4/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.4</strong></a>
-    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.4">릴리스 정보</a>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.5/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.5</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.5">릴리스 정보</a>
     &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
   </p>
   <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
   <img src="docs/images/home.png" alt="비 오는 창가 테마에 균형형 배치를 적용한 Studio 대시보드" width="100%">
-  <sub>Studio v1.0.4의 PC 미리보기입니다. 화면 예시에는 샘플 센서값을 사용했습니다.</sub>
+  <sub>Studio v1.0.5의 PC 미리보기입니다. 화면 예시에는 샘플 센서값을 사용했습니다.</sub>
 </div>
 
 ## 바로 시작하기
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.4/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
-4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 화면을 골라 **적용**을 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.5/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
+4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 테마의 미리보기를 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
 
 | 설치 옵션 | 필요한 경우 |
 | --- | --- |
@@ -42,26 +42,42 @@ Studio와 설치 파일에는 배포자 전자 서명이 없습니다. 업데이
 | :---: | :---: |
 | <img src="docs/images/panel-wide.jpg" alt="가로 화면에서 시계와 센서를 풍경 옆에 배치한 테마 네 가지" width="480"> | <img src="docs/images/panel-tall.jpg" alt="세로 화면에서 풍경 위아래에 시계와 센서를 배치한 테마 네 가지" width="480"> |
 
-### 배경마다 원하는 정보 배치 고르기
+## 레이아웃 템플릿 14종
 
-새로 설치하면 **비 오는 창가**에 **균형형** 배치가 적용됩니다. 시계와 함께 CPU, GPU, RAM, CPU 팬 속도를 표시합니다. **테마 → 정보 배치**에서 12가지 구성을 고를 수 있습니다.
+새로 설치하면 **비 오는 창가**에 **균형형** 배치가 적용됩니다. 시계와 함께 CPU, GPU, RAM, CPU 팬 속도를 표시합니다. **테마 → 레이아웃 템플릿**에서 원본을 포함해 14가지 구성을 고를 수 있습니다.
+
+<img src="docs/images/layouts.png" alt="플립 시계와 CPU·GPU·RAM 게이지를 적용한 레이아웃 템플릿 14종" width="100%">
 
 | 용도 | 배치 |
 | --- | --- |
-| 시간과 일상 | 여백 시계 · 균형형 · 감성 시계 · 미니멀 |
+| 시간과 일상 | 원본 · 여백 시계 · 균형형 · 감성 시계 · 미니멀 · 플립 시계 |
 | 게임과 시스템 상태 | 게이밍 · 모니터링 · 풀 대시보드 · 온도 집중 · 쿨링 · 네트워크 |
 | 음악과 직접 편집 | 음악 감상 · 자유 배치 |
 
 미리보기에서 센서를 눌러 항목과 표시 방식을 바꾸세요. 숫자, 막대, 게이지, 그래프, 회전 팬을 지원합니다. **미측정 숨김**을 켜면 값이 없는 항목의 자리가 정리됩니다. 배경별로 배치를 기억하며 **즐겨찾기 저장**으로 다른 배경에서도 같은 구성을 쓸 수 있습니다.
 
-## 97가지 기본 테마
+## 196가지 기본 테마
 
-고양이·개·야생동물부터 계절과 기념일까지, 테마 목록에서 분류를 고르고 이름으로 검색할 수 있습니다. 원하는 테마만 골라 표시 시간을 따로 지정해 순환할 수도 있습니다.
+v1.0.5에서 테마 99종을 추가했습니다. 픽셀 아트와 사이버펑크부터 정원과 수중세계까지 16개 분류에 6종씩, 화면을 가득 채우는 귀여운 풍경 3종을 담았습니다.
 
-<img src="docs/images/themes.png" alt="봄 테마 세 가지와 테마별 순환 설정이 보이는 목록" width="100%">
+- **테마 목록**에서 분류와 검색어로 후보를 좁힌 뒤 **배경만 보기**를 켜고 비교하세요. 별표를 누르면 **즐겨찾기**에 저장됩니다.
+- **현재 테마 찾기**를 누르면 검색 조건이 초기화되고 사용 중인 테마로 이동합니다.
+- **순환 설정**에서 표시할 테마와 시간을 고르세요. 예를 들어 계절 테마만 돌리려면 필터를 초기화하고 **결과 전체 제외**를 누른 뒤 **계절 → 결과 전체 포함 → 전체 순환**을 선택합니다.
+
+<img src="docs/images/themes.png" alt="일러스트 분류에서 별빛 구름 마을을 즐겨찾기에 추가한 테마 목록" width="100%">
+
+<details>
+<summary><strong>계절 테마 12종을 순환하는 설정 화면 보기</strong></summary>
+
+<img src="docs/images/rotation.png" alt="계절 테마만 순환하도록 설정한 화면" width="100%">
+
+</details>
 
 | 테마 모음 | 가로 | 세로 |
 | --- | :---: | :---: |
+| 우주 탐험·자동차·디저트·식물과 정원·추상 아트·레트로·여행과 교통·미니어처·기계와 공학·날씨 각 6종 | [가로 60종](docs/images/pan-wide.png) | [세로 60종](docs/images/pan-tall.png) |
+| 픽셀 아트·판타지·아늑한 공간·사이버펑크·동양풍·수중세계 각 6종 | [가로 36종](docs/images/new-wide.png) | [세로 36종](docs/images/new-tall.png) |
+| 귀여움 풍경 3종 · 별빛 구름 마을, 버섯집 숲길, 딸기 케이크 마을 | [미리보기](docs/images/story-wide.png) | [미리보기](docs/images/story-tall.png) |
 | 귀여움 4종 · 버터 토스트, 딸기 생크림, 잘 자요 달님, 숲속 버섯집 | [미리보기](docs/images/cute-wide.png) | [미리보기](docs/images/cute-tall.png) |
 | 감성 8종 · 비 오는 창가, 새벽의 LP, 노을빛 전차 | [미리보기](docs/images/moods-wide.jpg) | [미리보기](docs/images/moods-tall.jpg) |
 | 계절 12종 · 봄, 여름, 가을, 겨울 | [미리보기](docs/images/seasons-wide.jpg) | [미리보기](docs/images/seasons-tall.jpg) |
@@ -150,6 +166,6 @@ node test-presets.cjs
 
 ## 사진과 구성 요소
 
-- [테마 사진 출처](ui/scenery/credits.txt) · 풍경과 동물 원본 사진은 [Pexels 라이선스](https://www.pexels.com/license/)에 따라 사용했습니다. 감성·계절·기념일·귀여움 배경은 Studio를 위해 제작했습니다.
+- [테마 사진 출처](ui/scenery/credits.txt) · 풍경과 동물 원본 사진은 [Pexels 라이선스](https://www.pexels.com/license/)에 따라 사용했습니다. 수중세계에는 Unsplash와 Pexels 사진을 사용했습니다. 감성·계절·기념일·귀여움 배경은 Studio를 위해 제작했습니다.
 - [Lucide 아이콘 고지](Resources/Lucide-LICENSE.txt) · [Microsoft WebView2 고지](LICENSE.txt)
 - 선택 기능은 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO.Setup), [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), [FFmpeg](https://ffmpeg.org/)를 사용합니다.

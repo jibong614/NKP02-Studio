@@ -11,7 +11,8 @@ const panelLayouts={
  music:['음악 감상','앨범과 오디오 레벨','',null],
  analog:['감성 시계','아날로그 시계와 날짜','',null],
  strip:['미니멀','하단 센서 바','CPU|GPU|RAM|FPS','number'],
- free:['자유 배치','편집기에서 직접 배치','',null]
+ free:['자유 배치','편집기에서 직접 배치','',null],
+ flipClock:['플립 시계','플립 시계와 자원 사용률','CPU|GPU|RAM','dial']
 }
 const panelStyles={number:'숫자',bar:'막대',dial:'게이지',graph:'그래프',fan:'회전 팬'}
 function panelConfig(id,source={}){
@@ -61,8 +62,7 @@ let panelColors=new WeakMap()
 const panelHitAreas=new WeakMap()
 function selectPanelSensor(event){
  if(view!=='themes'||active!==prefs.idx||!themes[active]?.panel)return
- const details=$('panelSensors')
- if(!details||details.hidden||window.splitSettingsSnapshot?.().enabled)return
+ if(window.splitSettingsSnapshot?.().enabled)return
  const rect=event.currentTarget.getBoundingClientRect()
  const scale=Math.min(rect.width/layer.width,rect.height/layer.height)
  const direction=cfg.flip?-1:1
@@ -70,6 +70,9 @@ function selectPanelSensor(event){
  const y=layer.height/2+direction*(event.clientY-rect.top-rect.height/2)/scale
  const target=panelHitAreas.get(layer)?.find(b=>x>=b.left&&x<=b.left+b.bw&&y>=b.y&&y<=b.y+b.bh)
  if(!target)return
+ if(themeTab!=='layout')setThemeTab('layout')
+ const details=$('panelSensors')
+ if(!details||details.hidden)return
  details.open=true
  const select=details.querySelector('div').children[target.index]?.querySelector('select')
  select?.focus()
@@ -226,6 +229,26 @@ function renderPanel(g,t,vertical,thumb){
   text(track||tr('재생 대기 중'),tx,ty+84,vertical?47:64,bw)
   text(artist||tr('Windows 미디어'),tx,ty+155,34,bw,accent)
   peaks.forEach((v,i)=>rect(tx+i*bw/peaks.length,ty+267-80*v,bw/peaks.length*.65,Math.max(5,v*80),accent))
+ }else if(id==='flipClock'){
+  const face=vertical?width:470
+  const gap=32,card=(face-gap)/2,cy=192
+  const height=vertical?202:238
+  g.save()
+  g.textAlign='center'
+  time.split(':').forEach((digits,i)=>{
+   const left=x+i*(card+gap)
+   rect(left,cy-height/2,card,height,'#09101cef',20)
+   rect(left,cy-height/2,card,height/2,'#ffffff10',[20,20,0,0])
+   text(digits,left+card/2,cy-6,vertical?133:158,card-14,ink,650)
+   rect(left,cy-2,card,4,'#040710c9',0)
+  })
+  for(const dy of [-20,20])rect(x+face/2-5,cy+dy-5,10,10,accent,5)
+  text(date,x+face/2,cy+height/2+47,vertical?29:34,face,ink,500)
+  g.restore()
+  rect(x,cy+height/2+86,face,5,'#ffffff40')
+  rect(x,cy+height/2+86,face*(now.getSeconds()+1)/60,5,accent)
+  if(vertical)grid(visible,x,434,width,Math.min(visible.length*284,852),1)
+  else grid(visible,x+510,92,width-510,278,3)
  }else if(id==='analog'){
   analog(vertical?231:x+188,vertical?279:231,175)
   text(date,vertical?x:x+435,vertical?552:181,vertical?42:51,vertical?width:626,accent,300)
@@ -309,11 +332,15 @@ function refreshPanelChoices(){
  const tone=panelColors.get(theme)?.[portrait]?.color
  if(tone&&!config?.accent&&$('panelColor'))$('panelColor').value=tone
  const sample=document.createElement('canvas')
- // All twelve previews share one scaled copy of the same photo.
+ // The template previews share one scaled copy of the same photo.
  const original={...theme,panel:panelConfig('free',{shade:0}),wide:[],tall:[]}
  paint(sample,original,false,-1,true)
  for(const canvas of buttons.querySelectorAll('canvas')){
   const id=canvas.dataset.layout
+  if(id==='original'){
+   paint(canvas,{...theme,panel:null},false,-1,true)
+   continue
+  }
   const panel=id===config?.id?config:panelConfig(id,{shade:config?.shade,align:config?.align,accent:config?.accent})
   if(id==='free'){
    paint(canvas,{...theme,panel:config?.id==='free'?config:theme.freeLayout||panel},false,-1,true)
@@ -330,13 +357,11 @@ function refreshPanelChoices(){
 function panelControls(){
  const theme=themes[prefs.idx],config=theme.panel
  const host=$('panelControls')
- host.innerHTML=`<div class="flow"><h3>정보 배치</h3><small class="grow"></small>
- <button id="restorePanel" class="mini">원본 배치</button>
+ host.innerHTML=`<div class="flow"><h3>레이아웃 템플릿</h3><small class="grow"></small>
  <button id="savePanel" class="mini">☆ 즐겨찾기 저장</button></div>
  <div id="bookmarks" class="flow"></div><div id="panelChoices"></div>
  <div id="panelOptions"></div>`
  host.querySelector('small').textContent=theme.name+'  /  '+(panelLayouts[config?.id]?.[0]||'원본')
- $('restorePanel').onclick=()=>choosePanel(theme,null)
  $('savePanel').disabled=!config
  function saveBookmarks(next){
   try{save('panelBookmarks',next)}catch{return note('즐겨찾기 저장 공간이 부족합니다.')}
@@ -357,13 +382,16 @@ function panelControls(){
   remove.onclick=()=>saveBookmarks(panelBookmarks.filter((_,index)=>i!==index))
   $('bookmarks').append(button,remove)
  })
- for(const [id,[name,desc]] of Object.entries(panelLayouts)){
+ const choices={original:['원본','원본 배치'],...panelLayouts}
+ for(const [id,[name,desc]] of Object.entries(choices)){
   const button=document.createElement('button')
-  button.classList.toggle('active',config?.id===id)
-  button.setAttribute('aria-pressed',config?.id===id)
+  const selected=(config?.id??'original')===id
+  button.classList.toggle('active',selected)
+  button.setAttribute('aria-pressed',String(selected))
   button.title=desc
   button.innerHTML='<canvas data-layout="'+id+'"></canvas><b>'+name+'</b>'
   button.onclick=()=>{
+   if(id==='original')return choosePanel(theme,null)
    let next=panelConfig(id,{shade:config?.shade,accent:config?.accent,align:config?.align,hide:config?.hide})
    if(id==='free'&&theme.freeLayout)next=theme.freeLayout
    if(id===config?.id)next=config
