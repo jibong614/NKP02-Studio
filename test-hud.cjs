@@ -1,0 +1,65 @@
+const assert=require('node:assert/strict')
+const controls={},create=()=>({append(){},add(){},classList:{toggle(k,v){this.active=v},contains(){return this.active}}})
+global.window=global;global.document={createElement:create};global.$=k=>controls[k]??=create()
+let saved,posted,receive
+global.Option=class{};global.chrome={webview:{addEventListener(k,cb){receive=cb}}}
+global.read=()=>({enabled:false,more:['GPU V'],fps:false,ram:false,pin:'sample',alpha:15,pos:3,scale:2})
+global.save=(k,v)=>{assert.equal(k,'nkHud');saved=structuredClone(v)}
+global.post=v=>posted=v
+require('./ui/hud.js')
+assert.match($('hName').textContent,/오버레이 꺼짐/)
+$('hReset').onclick()
+assert.equal(posted,'hud|1|1|1|1|1|1|1|76|0|1|1|1||GPU FAN1,GPU FAN2,CPU FAN,SYS 1,GPU W,VRAM')
+assert.equal(saved.pin,'');assert.equal($('hOpacity').textContent,'76%')
+assert.equal($('hCount').textContent,'6 / 24')
+receive({data:'metrics|15%|41%|60|app|999|5%|47°C|40°C'})
+assert.match($('hNow').textContent,/FPS 60/)
+$('henabled').onchange({target:{checked:false}})
+receive({data:'metrics|15%|41%|60|app|999|5%|47°C|40°C'})
+assert.doesNotMatch($('hNow').textContent,/60/)
+assert.equal(saved.enabled,false);assert.equal(saved.more.length,6)
+// The preview has padding above and below the landscape frame.
+$('hReset').onclick()
+const handle=$('hudHandle')
+handle.style={}
+handle.classList.add=handle.classList.remove=()=>{}
+handle.setPointerCapture=()=>{}
+$('screen').getBoundingClientRect=()=>({width:960,height:300})
+global.requestAnimationFrame=()=>1
+global.cancelAnimationFrame=()=>{}
+receive({data:'hudBounds|16|16|800|200|1920|462|0'})
+assert.equal(handle.style.left,'8px')
+assert.equal(handle.style.top,'42.5px')
+const start={pointerId:1,button:0,clientX:25,clientY:50,preventDefault(){}}
+handle.onpointerdown(start)
+handle.onpointermove({...start,clientX:1500,clientY:500})
+handle.onpointerup(start)
+assert.equal(posted,'hudMove|10000|10000')
+assert.equal(saved.pos,4)
+assert.equal($('hpos').value,'4')
+$('hscale').oninput({target:{value:'2'}})
+assert.match(posted,/\|10000\|10000$/)
+receive({data:'hudBounds|0|0|800|200|1920|462|1'})
+handle.onpointerdown(start)
+handle.onpointermove({...start,clientX:305,clientY:115.5})
+handle.onpointerup(start)
+assert.equal(posted,'hudMove|5000|5000')
+receive({data:'hudBounds|768|0|800|200|1920|462|1|1152|462'})
+handle.onpointerdown(start)
+handle.onpointermove({...start,clientX:-500,clientY:50})
+handle.onpointerup(start)
+assert.equal(handle.style.left,'384px')
+assert.equal(posted,'hudMove|10000|10000')
+$('screen').getBoundingClientRect=()=>({width:900,height:480})
+receive({data:'hudBounds|0|0|300|800|462|1920|0'})
+assert.equal(handle.style.left,'392.25px')
+handle.onpointerdown(start)
+handle.onpointermove({...start,clientX:80,clientY:500})
+handle.onpointerup(start)
+assert.equal(posted,'hudMove|10000|10000')
+receive({data:'hudBounds|'})
+assert.equal(handle.hidden,true)
+$('hReset').onclick()
+assert.equal(saved.pos,1)
+console.log('HUD reset, drag, flipped and portrait coordinates, hidden overlay OK')
+

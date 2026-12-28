@@ -1,0 +1,128 @@
+<div align="center">
+  <img src="docs/images/studio.png" alt="NKP02 Studio 아이콘" width="96">
+
+  <h1>NKP02 Studio</h1>
+  <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
+  <p>게임 중에는 FPS와 온도를, 작업할 때는 필요한 창을, 쉬는 시간에는 사진과 음악을 표시하세요.</p>
+  <p>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.0/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.0</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.0">릴리스 정보</a>
+    &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
+  </p>
+  <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
+  <img src="docs/images/home.png" alt="벚꽃이 내리는 길 테마와 화면 전환, 장치 상태, 실시간 센서가 보이는 Studio 대시보드" width="100%">
+  <sub>Studio v1.0.0의 PC 미리보기입니다. 화면 예시에는 샘플 센서값을 사용했습니다.</sub>
+</div>
+
+## 바로 시작하기
+
+1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
+2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.0/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
+4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 화면을 골라 **적용**을 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
+
+| 설치 옵션 | 필요한 경우 |
+| --- | --- |
+| 로그인 시 트레이 시작 | Windows 로그인 후 마지막 화면과 설정을 자동으로 복원할 때 |
+| 온도 · 팬 · FPS | CPU·GPU 온도, 팬 속도와 앱 FPS를 측정할 때. PawnIO와 측정 작업을 설치하며 관리자 승인이 필요합니다. |
+| 내 동영상 재생 | PC에 저장한 동영상을 재생할 때. FFmpeg를 내려받습니다. |
+| 확장 모니터 | 새 PC에 가상 모니터를 처음 설치할 때. 관리자 승인이 필요합니다. |
+
+Studio와 설치 파일에는 배포자 전자 서명이 없습니다. 업데이트할 때는 트레이에서 Studio를 종료한 후 새 설치 파일을 실행하세요. 기존 설정과 재생목록은 유지됩니다.
+
+## 가로와 세로, 같은 테마의 두 가지 배치
+
+화면 방향을 바꾸면 사진 속 피사체와 시계, 센서가 새 비율에 맞춰 재배치됩니다. 아래는 비 오는 창가, 벚꽃이 내리는 길, 트리 아래의 불빛, 설산의 아침을 두 방향으로 표시한 예시입니다.
+
+| 가로 · 1920 × 462 | 세로 · 462 × 1920 |
+| :---: | :---: |
+| <img src="docs/images/panel-wide.jpg" alt="가로 화면에서 시계와 센서를 풍경 옆에 배치한 테마 네 가지" width="480"> | <img src="docs/images/panel-tall.jpg" alt="세로 화면에서 풍경 위아래에 시계와 센서를 배치한 테마 네 가지" width="480"> |
+
+## 93가지 기본 테마
+
+고양이·개·야생동물부터 계절과 기념일까지, 테마 목록에서 분류를 고르고 이름으로 검색할 수 있습니다. 원하는 테마만 골라 표시 시간을 따로 지정해 순환할 수도 있습니다.
+
+<img src="docs/images/themes.png" alt="봄 테마 세 가지와 테마별 순환 설정이 보이는 목록" width="100%">
+
+| 테마 모음 | 가로 | 세로 |
+| --- | :---: | :---: |
+| 감성 8종 · 비 오는 창가, 새벽의 LP, 노을빛 전차 | [미리보기](docs/images/moods-wide.jpg) | [미리보기](docs/images/moods-tall.jpg) |
+| 계절 12종 · 봄, 여름, 가을, 겨울 | [미리보기](docs/images/seasons-wide.jpg) | [미리보기](docs/images/seasons-tall.jpg) |
+| 기념일 15종 · 크리스마스, 할로윈, 새해, 밸런타인데이, 추석 | [미리보기](docs/images/occasions-wide.jpg) | [미리보기](docs/images/occasions-tall.jpg) |
+| 풍경 16종 · 설산, 도시, 별과 오로라, 바다 | [미리보기](docs/images/scenery-wide.jpg) | [미리보기](docs/images/scenery-tall.jpg) |
+| 동물 36종 · 고양이 11종, 개 11종, 야생동물 14종 | [6종](docs/images/wildlife-wide.jpg) · [30종](docs/images/animals-wide.jpg) | [6종](docs/images/wildlife-tall.jpg) · [30종](docs/images/animals-tall.jpg) |
+
+나머지 6종은 시계, 게임 FPS, 온도, 음악 등 필요한 정보에 집중한 기본 테마입니다.
+
+<details>
+<summary><strong>감성·계절·기념일 테마를 펼쳐 보기</strong></summary>
+
+| 감성 | 계절 |
+| :---: | :---: |
+| <img src="docs/images/moods-wide.jpg" width="460" alt="커피, 빗방울, 필름 카메라, 흰 꽃, LP, 랜턴, 전차, 책 테마"> | <img src="docs/images/seasons-wide.jpg" width="460" alt="벚꽃, 불꽃놀이, 단풍, 설경 등 사계절 테마"> |
+
+<img src="docs/images/occasions-wide.jpg" width="100%" alt="크리스마스부터 추석까지 다섯 기념일의 가로 테마 15종">
+
+</details>
+
+## 원하는 화면을 만드는 방법
+
+### 화면을 골라 전송하기
+
+- **확장 모니터**를 선택하면 지원 환경에서 Windows가 자동으로 확장됩니다. 창을 옮기려면 `Win + Shift + ← / →`를 사용하세요. 트레이로 최소화해도 확장 상태가 유지됩니다.
+- **영역 선택**은 패널 비율에 맞춘 드래그와 자유 드래그를 지원합니다. **창 캡처**는 원하는 프로그램의 창을 선택합니다.
+- **영상**에서 로컬 파일과 YouTube 재생목록을 추가하고 반복·셔플을 설정할 수 있습니다. 영상마다 확대 배율과 표시 위치를 기억합니다.
+
+### 위젯과 오버레이 배치하기
+
+| 테마 편집기 | 실시간 오버레이 |
+| :---: | :---: |
+| <img src="docs/images/editor.png" width="480" alt="벚꽃 배경 위 시계 위젯을 선택한 테마 편집기"> | <img src="docs/images/overlay.png" width="480" alt="CPU와 GPU 온도, FPS, 팬 속도를 선택하는 오버레이 설정"> |
+
+편집기에서 시계, 날짜, 센서, 그래프와 문구를 원하는 위치로 드래그하세요. 오버레이는 영상, 창 캡처, 영역 전송, 확장 화면 위에 표시할 수 있습니다. 위치와 크기, 배경 불투명도를 조절하고 테마 위에 표시할지도 선택합니다.
+
+### 게임과 작업에 맞춰 자동 전환하기
+
+| 하드웨어 모니터 | 화면 프리셋 |
+| :---: | :---: |
+| <img src="docs/images/hardware.png" width="480" alt="CPU, GPU, RAM, 온도와 전력의 최근 60초 그래프"> | <img src="docs/images/presets.png" width="480" alt="현재 화면 저장, 앱별 전환, 시간 예약을 설정하는 프리셋 화면"> |
+
+- **하드웨어**에서 최근 60초의 사용률·온도·전력 그래프를 확인하고 온도 경고를 설정합니다. 센서값은 PC가 제공하는 항목에 따라 달라집니다.
+- **프리셋**에 화면 소스, 테마, 밝기, 영상 배치와 오버레이를 함께 저장합니다. 최대 9개를 등록하고 앱 실행, 요일·시간 예약 또는 단축키로 전환합니다.
+- **화면 분할**로 시계, 센서, 음악 정보를 함께 표시합니다. **집중 타이머**와 **음악·음량**에서 집중·휴식 시간을 설정하고 앱별 소리를 조절할 수 있습니다.
+
+## 단축키
+
+| 키 | 동작 |
+| --- | --- |
+| `F8` | 패널 전송 시작 / 중지 |
+| `F9` | 화면 영역 선택 |
+| `Space` | 영상 재생 / 일시정지 |
+| `Ctrl + Alt + 1~9` | 저장된 화면 프리셋 적용 |
+
+## 개발 및 빌드
+
+Windows 10/11 x64, .NET Framework 4.8 개발자 팩, Visual Studio의 .NET 데스크톱 개발 워크로드와 WebView2 런타임이 필요합니다.
+
+```powershell
+git clone https://github.com/jibong614/NKP02-Studio.git
+cd NKP02-Studio
+.\restore.ps1
+```
+
+`NKP02-Studio.sln`을 열고 `Debug | x64`에서 **NKP02-Studio**를 시작 프로젝트로 선택하세요. 복원 스크립트는 지정된 WebView2, TraceEvent, LibreHardwareMonitor 패키지의 SHA-256을 확인한 뒤 필요한 DLL을 추출합니다.
+
+```powershell
+.\build.ps1
+node test-studio.cjs
+node test-hud.cjs
+node test-presets.cjs
+```
+
+설치 파일은 `dist/NKP02-Studio-Setup.exe`에 생성됩니다. Visual Studio에서 **SetupBuilder**를 실행해 **설치 파일 만들기**를 눌러도 됩니다. 테스트에는 Node.js가 필요하며, 실제 화면 전송을 확인하려면 NKP02와 사용 가능한 USB 포트가 필요합니다.
+
+## 사진과 구성 요소
+
+- [테마 사진 출처](ui/scenery/credits.txt) · 풍경과 동물 원본 사진은 [Pexels 라이선스](https://www.pexels.com/license/)에 따라 사용했습니다. 감성·계절·기념일 배경은 Studio를 위해 제작했습니다.
+- [Lucide 아이콘 고지](Resources/Lucide-LICENSE.txt) · [Microsoft WebView2 고지](LICENSE.txt)
+- 선택 기능은 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO.Setup), [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), [FFmpeg](https://ffmpeg.org/)를 사용합니다.

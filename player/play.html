@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><style>*{margin:0;border:0}body{background:black;color:white;font:18px system-ui}iframe,#p{width:100vw;height:100vh;display:block}</style><div id="p">YouTube 연결 중…</div>
+<script>
+const params=new URLSearchParams(location.search),id=params.get('v'),list=params.get('list'),send=x=>chrome.webview.postMessage(x)
+const start=Number(params.get('start')||0),pos=Number(params.get('index')||0),paused=params.get('paused')==='1';let lastVideo='',p,loop=params.get('loop')=='1',mute=params.get('mute')=='1',ready=false
+function onYouTubeIframeAPIReady(){
+ p=new YT.Player('p',{width:'100%',height:'100%',videoId:list?undefined:id,playerVars:{origin:location.origin,autoplay:paused?0:1,playsinline:1,start,index:pos,...(list?{listType:'playlist',list}:{} )},events:{
+ onReady:()=>{ready=true;send('videoReady');if(mute)p.mute();if(list){p.setLoop(loop);if(pos>0)p.playVideoAt(pos)}if(start>0)p.seekTo(start,true);if(paused)p.pauseVideo();else p.playVideo()},
+ onAutoplayBlocked:()=>{if(!p.isMuted()){p.mute();p.playVideo();send('자동 재생 제한으로 음소거되었습니다.')}else send('자동 재생 제한 · 웹 열기를 이용하세요.')},
+ onError:e=>send('YouTube 오류 '+e.data+' · 외부 재생이 제한되면 브라우저로 열고 영역을 선택하세요.'),
+ onStateChange:e=>{
+ if(list&&e.data===1){
+  const video=p.getPlaylist()?.[p.getPlaylistIndex()]
+  if(video&&video!==lastVideo){lastVideo=video;send('track|'+video)}
+ }
+ if(e.data!==0)return;if(!list){if(loop){p.seekTo(0);p.playVideo()}else send('end')}else if(!loop&&p.getPlaylistIndex()===p.getPlaylist().length-1)send('end')}
+ }})}
+chrome.webview.addEventListener('message',({data:c})=>{
+ if(c.startsWith('loop')){loop=c=='loop1';if(ready&&list)p.setLoop(loop);return}
+ if(!ready)return
+ if(c=='pause')p.getPlayerState()==1?p.pauseVideo():p.playVideo()
+ if(c=='mute')p.isMuted()?p.unMute():p.mute()
+ if(c=='next')p.nextVideo()
+ if(c=='prev')p.previousVideo()
+})
+setInterval(()=>{if(ready&&[1,2].includes(p.getPlayerState()))send('progress|'+Math.floor(p.getCurrentTime())+'|'+(list?Math.max(0,p.getPlaylistIndex()):0)+'|'+Number(p.getPlayerState()==2))},2000)
+setTimeout(()=>{if(!ready)send('플레이어 연결을 확인하세요. 브라우저 열기도 사용할 수 있습니다.')},12000)
+</script><script src="https://www.youtube.com/iframe_api"></script>
+
+
+

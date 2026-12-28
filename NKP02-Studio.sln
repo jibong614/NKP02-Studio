@@ -1,0 +1,24 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NKP02 Studio", "NKP02-Studio.csproj", "{DC54FE2C-53D0-4B7A-B985-6FA53F97A68D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NKP02 SetupBuilder", "SetupBuilder\SetupBuilder.csproj", "{C1961A08-7870-4CB4-A791-E308A9B957DF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DC54FE2C-53D0-4B7A-B985-6FA53F97A68D}.Debug|x64.ActiveCfg = Debug|x64
+		{DC54FE2C-53D0-4B7A-B985-6FA53F97A68D}.Debug|x64.Build.0 = Debug|x64
+		{DC54FE2C-53D0-4B7A-B985-6FA53F97A68D}.Release|x64.ActiveCfg = Release|x64
+		{DC54FE2C-53D0-4B7A-B985-6FA53F97A68D}.Release|x64.Build.0 = Release|x64
+		{C1961A08-7870-4CB4-A791-E308A9B957DF}.Debug|x64.ActiveCfg = Debug|x64
+		{C1961A08-7870-4CB4-A791-E308A9B957DF}.Debug|x64.Build.0 = Debug|x64
+		{C1961A08-7870-4CB4-A791-E308A9B957DF}.Release|x64.ActiveCfg = Release|x64
+		{C1961A08-7870-4CB4-A791-E308A9B957DF}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+EndGlobal

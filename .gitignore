@@ -1,0 +1,38 @@
+﻿# Local Visual Studio state and build products
+.vs/
+*.user
+*.suo
+*.slnLaunch.user
+bin/
+obj/
+dist/
+check/
+package/
+before*/
+lib/
+
+# Downloaded dependencies and generated installers
+*.exe
+*.dll
+*.pdb
+*.zip
+*.nupkg
+*.log
+*.tmp
+
+# Settings, local device IDs, browser data and credentials
+profile/
+EBWebView/
+*.id
+area.txt
+*.nkp02
+.env
+.env.*
+*.pfx
+*.key
+*.pem
+*.db
+*.sqlite*
+*.bak
+guide2.txt
+intro.txt
