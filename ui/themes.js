@@ -22,7 +22,8 @@ Object.assign(preset('영상 위 미니 바','#000000','#000000',[W('CLOCK',3,6,
  ...animalPhotos.map(animalTheme),
  ...moodSeries.map(moodTheme),
  ...seasonSeries.map(moodTheme),
- ...occasionSeries.map(moodTheme)
+ ...occasionSeries.map(moodTheme),
+ ...cuteSeries.map(moodTheme)
 ]
 function upgradeFanWidget(v){
  const match=/^(BAR )?FAN ([1-4]) %$/.exec(v.key)
@@ -36,7 +37,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0))
 function cleanTheme(o){
  if(!o||!Array.isArray(o.wide)||!Array.isArray(o.tall))throw Error()
  const list=arr=>arr.slice(0,32).filter(Boolean).map(upgradeFanWidget).filter(v=>v&&kinds.includes(v.key)).map(v=>({...W(v.key,clamp(v.x,0,99),clamp(v.y,0,99),clamp(v.size,v.style==='segments'?5:10,440),cleanColor(v.color,ink),String(v.text||'').slice(0,80),clamp(v.width,3,100)),bold:!!v.bold,lock:!!v.lock,style:['label','number','light','segments','dial'].includes(v.style)?v.style:''}))
- return {id:typeof o.id==='string'?o.id:'',...preset(String(o.name||'내 테마').slice(0,26),cleanColor(o.bg,'#102030'),cleanColor(o.end,'#163454'),list(o.wide),list(o.tall)),scene:(Object.hasOwn(sceneNames,o.scene)||Object.hasOwn(photos,o.scene))?o.scene:'',skip:!!o.skip,duration:o.duration?clamp(o.duration,5,86400):0,opacity:clamp(o.opacity,0,100),image:typeof o.image=='string'&&o.image.length<1300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.image)?o.image:''}
+ return {...(o.freeLayout?.id==='free'?{freeLayout:cleanPanel(o.freeLayout)}:{}),...(Object.hasOwn(o,'panel')?{panel:cleanPanel(o.panel)}:{}),id:typeof o.id==='string'?o.id:'',...preset(String(o.name||'내 테마').slice(0,26),cleanColor(o.bg,'#102030'),cleanColor(o.end,'#163454'),list(o.wide),list(o.tall)),scene:(Object.hasOwn(sceneNames,o.scene)||Object.hasOwn(photos,o.scene))?o.scene:'',skip:!!o.skip,duration:o.duration?clamp(o.duration,5,86400):0,opacity:clamp(o.opacity,0,100),image:typeof o.image=='string'&&o.image.length<1300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.image)?o.image:''}
 }
 const legacyScenes={AutumnLeaves:'ridge',Medical:'metro',Reflection:'stars',Seascape:'sea'}
 function upgradeTheme(o){
@@ -64,7 +65,8 @@ const collections=[
  ['animalPhotosV1',animalPhotos.map(animalTheme)],
  ['moodSeriesV1',moodSeries.map(moodTheme)],
  ['seasonSeriesV1',seasonSeries.map(moodTheme)],
- ['occasionSeriesV1',occasionSeries.map(moodTheme)]
+ ['occasionSeriesV1',occasionSeries.map(moodTheme)],
+ ['cuteSeriesV1',cuteSeries.map(moodTheme)]
 ]
 const pendingCollections=collections.filter(([key])=>!read(key,false))
 if(pendingCollections.length){
@@ -82,13 +84,13 @@ let values={},picCache=new Map(),album=null,track='',artist='',peaks=Array(56).f
 function picture(url){
  if(!url)return
  if(!picCache.has(url)){if(picCache.size>=64)picCache.delete(picCache.keys().next().value);let im=new Image
- im.onload=()=>{if(typeof refreshThemeImages==='function')refreshThemeImages(url)}
+ im.onload=()=>{panelColors=new WeakMap();if(typeof refreshThemeImages==='function')refreshThemeImages(url)}
  im.src=url;picCache.set(url,im)}
  let img=picCache.get(url);return img.complete&&img.naturalWidth?img:null
 }
 function valueFor(k){
  let t=new Date()
- return ({CLOCK:t.toTimeString().slice(0,8),DATE:t.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'}),TRACK:track||'재생 대기 중',ARTIST:artist||'Windows 미디어',TEXT:''})[k]??values[k]??'—'
+ return ({CLOCK:t.toTimeString().slice(0,8),DATE:t.toLocaleDateString(studioLocale.locale,{year:'numeric',month:'long',day:'numeric',weekday:'short'}),TRACK:track||tr('재생 대기 중'),ARTIST:artist||tr('Windows 미디어'),TEXT:''})[k]??values[k]??'—'
 }
 function paint(canvas,theme,vert,selected=-1,thumb=false){
  const g=canvas.getContext('2d'),w=vert?462:1920,h=vert?1920:462
@@ -99,11 +101,17 @@ function paint(canvas,theme,vert,selected=-1,thumb=false){
  g.fillStyle=lg;g.fillRect(0,0,w,h)
  let bg=picture(theme.image)
  if(bg){let z=Math.max(w/bg.width,h/bg.height);g.drawImage(bg,(w-bg.width*z)/2,(h-bg.height*z)/2,bg.width*z,bg.height*z)}
- else if(theme.scene)sceneBackground(g,theme.scene,vert)
+ else if(theme.scene)sceneBackground(g,theme.scene,vert,!!theme.panel)
  else{g.strokeStyle='#ffffff13';g.lineWidth=3;for(let i=0;i<8;i++){g.beginPath();g.arc(w*.88,h*1.38,300+47*i,0,7);g.stroke()}}
+ if(theme.panel&&theme.panel.id!=='free'){
+  renderPanel(g,theme,vert,thumb)
+  return []
+ }
+ if(theme.panel)shadePanel(g,theme.panel,w,h)
  g.globalAlpha=1;g.textBaseline='middle'
  let boxes=[]
- ;(vert?theme.tall:theme.wide).forEach((v,i)=>{
+ const layout=theme.panel?.wide?theme.panel:theme
+ ;(vert?layout.tall:layout.wide).forEach((v,i)=>{
  let x=w*v.x/100,y=h*v.y/100,s=v.size,k=v.key,bw=Math.min(w*v.width/100,w-x),bh=s*1.26
  g.fillStyle=v.color
  if(v.style==='dial'){

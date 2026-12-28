@@ -94,7 +94,7 @@ function focusTheme(){
  const color=r.rest?'#98d6ff':mint
  const label=r.paused?'일시정지':r.rest?'휴식':'집중'
  const time=focusTime(r.paused?r.remaining:r.end-now)
- const subtitle=label+'     '+r.round+' / '+focusOptions.cycles
+ const subtitle=tr(label)+'     '+r.round+' / '+focusOptions.cycles
  return preset('집중 타이머',r.rest?'#0b1c35':'#071722',r.rest?'#27476b':'#115148',
   [W('TEXT',7,24,60,color,subtitle,38),W('TEXT',45,12,230,ink,time,49)],
   [W('TEXT',8,31,46,color,subtitle,84),W('TEXT',6,43,125,ink,time,88)])

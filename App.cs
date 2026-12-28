@@ -10,7 +10,43 @@ using Microsoft.Web.WebView2.WinForms;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
+static class StudioLanguage {
+ [DllImport("kernel32.dll")] static extern ushort GetUserDefaultUILanguage();
+ public static readonly string Windows=DetectLanguage();
+ static string DetectLanguage(){
+  switch(GetUserDefaultUILanguage()&0x3ff){
+   case 0x12:return "ko";
+   case 0x11:return "ja";
+   case 0x04:return "zh";
+   default:return "en";
+  }
+ }
+ public static string Code=Windows;
+ public static string Text(string ko,string en,string ja,string zh){
+  switch(Code){
+   case "ko":return ko;
+   case "ja":return ja;
+   case "zh":return zh;
+   default:return en;
+  }
+ }
+ public static System.Globalization.CultureInfo Culture {
+  get {return System.Globalization.CultureInfo.GetCultureInfo(Text("ko-KR","en-US","ja-JP","zh-CN"));}
+ }
+}
 partial class App:Form{ Hud hud;
+ void SetLanguage(string code){
+  if(code!="ko"&&code!="en"&&code!="ja"&&code!="zh")return;
+  StudioLanguage.Code=code;
+  var items=tray.ContextMenuStrip.Items;
+  items[0].Text=StudioLanguage.Text("Studio 열기","Open Studio","Studio を開く","打开 Studio");
+  items[1].Text=StudioLanguage.Text("전송 시작 / 중지","Start / stop streaming","送信開始・停止","开始 / 停止传输");
+  items[2].Text=StudioLanguage.Text("패널 화면 켜기 / 끄기","Turn screen on / off","画面オン・オフ","打开 / 关闭屏幕");
+  items[3].Text=StudioLanguage.Text("화면 복구 · 밝기 100%","Restore screen · 100%","画面復元・明るさ100%","恢复屏幕 · 亮度100%");
+  items[4].Text=StudioLanguage.Text("다시 연결","Reconnect","再接続","重新连接");
+  presetMenu.Text=StudioLanguage.Text("화면 프리셋","Screen presets","画面プリセット","画面预设");
+  items[6].Text=StudioLanguage.Text("종료","Exit","終了","退出");
+ }
  [DllImport("user32.dll")]static extern bool SetProcessDpiAwarenessContext(IntPtr c);
  WebView2 ui=new WebView2(),yt;CoreWebView2Environment env;
  Timer timer=new Timer();PanelLink panel;Decoder movie;Rectangle area;
@@ -88,6 +124,7 @@ partial class App:Form{ Hud hud;
  var menu=new ContextMenuStrip();menu.Items.Add("Studio 열기",null,(s,e)=>Restore());menu.Items.Add("전송 시작 / 중지",null,(s,e)=>Toggle());menu.Items.Add("패널 화면 켜기 / 끄기",null,(s,e)=>Post("panelToggle"));menu.Items.Add("화면 복구 · 밝기 100%",null,(s,e)=>Wake());menu.Items.Add("다시 연결",null,(s,e)=>RetryLink());presetMenu=new ToolStripMenuItem("화면 프리셋"){Enabled=false};
  menu.Items.Add(presetMenu);
  menu.Items.Add("종료",null,(s,e)=>Close());tray.ContextMenuStrip=menu;
+ SetLanguage(StudioLanguage.Windows);
  #if DEBUG
  if(!startup&&Debugger.IsAttached){
      var desktop=Screen.PrimaryScreen.WorkingArea;
@@ -96,9 +133,12 @@ partial class App:Form{ Hud hud;
  }
  #endif
  Shown+=async(s,e)=>{try{
- env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,"profile"),new CoreWebView2EnvironmentOptions("--disable-backgrounding-occluded-windows --disable-renderer-backgrounding"));
+ // Keep WebView2 on software rendering when the Windows display topology changes.
+ // Limit the switch to Studio's environment, including its embedded player.
+ const string browserArgs="--disable-gpu --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
+ env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,"profile"),new CoreWebView2EnvironmentOptions(browserArgs));
  await Init(ui,"ui");
- await ui.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.studioVersion='"+StudioVersion.Label+"';");
+ await ui.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.windowsLanguage='"+StudioLanguage.Windows+"';window.studioVersion='"+StudioVersion.Label+"';");
  ui.CoreWebView2.WebMessageReceived+=(o,a)=>{if(a.Source.StartsWith("https://studio.local/"))Command(a.TryGetWebMessageAsString());};
  ui.Source=new Uri("https://studio.local/index.html");
  }catch(Exception ex){if(!startup)MessageBox.Show(ex.Message);Close();}};
@@ -261,6 +301,7 @@ partial class App:Form{ Hud hud;
  Switch("youtube","YouTube  ·  "+(list!=""?"플레이리스트":id));}
  async void Command(string raw){
  try{var a=raw.Split('|');switch(a[0]){
+ case "language":SetLanguage(a[1]);break;
  case "light":if(blackout!=(a[2]=="1")){frames=0;stats.Restart();}light=Math.Max(1,Math.Min(100,int.Parse(a[1])));blackout=a[2]=="1";compat=a[3]=="1";Pace();timer.Start();SendLevel();break;
  case "layer":SetScene(a[1],a.Length>2&&a[2]=="1",a.Length>3&&a[3]=="1");break;
  case "demand":hud.Demand(a[1]=="1",a[2]=="1");break;
@@ -308,7 +349,7 @@ partial class App:Form{ Hud hud;
  case "pick":LeaveExtension();Pick(int.Parse(a[1]),int.Parse(a[2]),a.Length>3&&a[3]=="1");break;
  case "last":if(!File.Exists(areaFile)){Alert("먼저 영역을 선택하세요.");break;}LeaveExtension();var n=File.ReadAllText(areaFile).Split(',').Select(int.Parse).ToArray();SetArea(new Rectangle(n[0],n[1],n[2],n[3]));break;
  case "settings":mode=int.Parse(a[1]);x=int.Parse(a[2]);y=int.Parse(a[3]);zoom=int.Parse(a[4]);fps=int.Parse(a[5]);flip=a[6]=="1";mouse=a[7]=="1";if(capture!=null)capture.SetCursor(mouse);Pace();break;
- case "browse":using(var d=new OpenFileDialog{Multiselect=true,Filter="동영상|*.mp4;*.webm;*.mov;*.avi;*.gif;*.mkv;*.m4v"})if(d.ShowDialog(this)==DialogResult.OK)foreach(string path in d.FileNames)Post("file|"+path);break;
+ case "browse":using(var d=new OpenFileDialog{Multiselect=true,Filter=StudioLanguage.Text("동영상","Video","動画","视频")+"|*.mp4;*.webm;*.mov;*.avi;*.gif;*.mkv;*.m4v"})if(d.ShowDialog(this)==DialogResult.OK)foreach(string path in d.FileNames)Post("file|"+path);break;
  case "local":if(!File.Exists(a[1])||!Regex.IsMatch(a[1],@"\.(mp4|webm|mov|avi|gif|mkv|m4v)$",RegexOptions.IgnoreCase)){Post("mediaError|파일을 찾을 수 없습니다.");return;}
  LeaveExtension();Clear();savedSecond=a.Length>2?Math.Max(0,int.Parse(a[2])):0;movie=new Decoder(a[1],fps,savedSecond);if(a.Length>3&&a[3]=="1")movie.paused=true;Switch("file",Path.GetFileName(a[1]));break;
  case "youtube":LeaveExtension();savedSecond=a.Length>5?Math.Max(0,int.Parse(a[5])):0;ytIndex=a.Length>6?Math.Max(0,int.Parse(a[6])):0;ytPaused=a.Length>7&&a[7]=="1";await Youtube(a[1],a[2],a[3],a[4]);break;
@@ -376,7 +417,7 @@ partial class App:Form{ Hud hud;
  if(DateTime.UtcNow>=checkAt)checkAt=DateTime.UtcNow.AddMilliseconds(600);area=m.Bounds;}
  if(!Screen.AllScreens.Any(m=>m.Bounds.Contains(area))){Fallback();return;}
  raw=new Bitmap(area.Width,area.Height);using(var g=Graphics.FromImage(raw)){g.CopyFromScreen(area.Location,Point.Empty,area.Size);var p=Cursor.Position;if(mouse&&area.Contains(p))Cursors.Default.Draw(g,new Rectangle(p.X-area.X,p.Y-area.Y,32,32));}}
- else raw=tall?Direction.Clock():PanelLink.Clock();
+ else raw=tall?Direction.Clock():PanelLink.Clock(StudioLanguage.Culture);
  using(raw){
  if(last!=null)last.Dispose();
  var bounds=SourceBounds(new Size(tall?462:1920,tall?1920:462));

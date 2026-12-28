@@ -51,7 +51,9 @@ class Picker:Form{
  protected override void OnPaint(PaintEventArgs e){
  var g=e.Graphics;g.FillRectangle(Brushes.DarkCyan,Selected);using(var p=new Pen(Color.Aquamarine,4))g.DrawRectangle(p,Selected);
  Point pos=PointToClient(Cursor.Position);
- var line=(ratio?(tall?"462:1920 고정":"1920:462 고정"):w==0?"자유 드래그":"클릭으로 선택")+"    "+Selected.Width+" × "+Selected.Height+"     Esc 취소";
+ var mode=ratio?(tall?"462:1920":"1920:462")+StudioLanguage.Text(" 고정"," locked"," 固定"," 固定"):
+     w==0?StudioLanguage.Text("자유 드래그","Free drag","自由選択","自由拖动"):StudioLanguage.Text("클릭으로 선택","Click to select","クリックで選択","点击选择");
+ var line=mode+"    "+Selected.Width+" × "+Selected.Height+"     Esc "+StudioLanguage.Text("취소","Cancel","キャンセル","取消");
  var screen=Screen.FromPoint(Cursor.Position).Bounds;var left=screen.Left-Left+20;var top=screen.Top-Top+18;
  g.FillRectangle(Brushes.Black,left,top,410,50);g.DrawString(line,Font,Brushes.White,left+12,top+10);
  }}

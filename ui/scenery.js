@@ -191,12 +191,14 @@ function fadeExtension(fill,tall,left,length){
  fill.fillRect(0,0,fill.canvas.width,fill.canvas.height)
 }
 
-function sceneBackground(g,scene,vertical){
- if(moodScenes.has(scene))return moodBackground(g,photos[scene],vertical)
- if(photos[scene]?.metrics)return animalBackground(g,photos[scene],vertical)
+function sceneBackground(g,scene,vertical,plain=false){
+ if(moodScenes.has(scene))return moodBackground(g,photos[scene],vertical,plain)
+ if(photos[scene]?.metrics)return animalBackground(g,photos[scene],vertical,plain)
+ if(plain&&photos[scene])return landscape(g,scene,vertical)
  if(photos[scene])return photoBackground(g,photos[scene],vertical)
  const w=vertical?462:1920,h=vertical?1920:462
  landscape(g,scene,vertical)
+ if(plain)return
  const shade=g.createLinearGradient(0,0,vertical?0:w,vertical?h:0)
  const stops=vertical?[[0,.68],[.12,.55],[.23,.02],[.36,.04],[.44,.57],[.58,.78],[1,.88]]:
   scene==='metro'?[[0,.96],[.58,.85],[.77,.1],[1,.55]]:
@@ -422,15 +424,16 @@ function softenEdge(fill,original,tall,left,x,y,scale,overlap){
 
 // Blend the entire original frame into the extension only along its outer margin.
 const animalFrames=new Map(),animalPreviews=new Map()
-function animalBackground(g,photo,tall){
+function animalBackground(g,photo,tall,plain){
  const {scene,side,base,accent}=photo
  const key=scene+(tall?'-tall':'-wide')
  const preview=g.canvas.width<1920&&!tall
- if(preview&&animalPreviews.has(key)){
-  g.drawImage(animalPreviews.get(key),0,0,1920,462)
+ const frameKey=plain?key+'-plain':key
+ if(preview&&animalPreviews.has(frameKey)){
+  g.drawImage(animalPreviews.get(frameKey),0,0,1920,462)
   return
  }
- let frame=animalFrames.get(key)
+ let frame=animalFrames.get(frameKey)
  if(!frame){
   const original=picture('scenery/'+scene+'.jpg')
   const extension=scene==='tiger'?null:picture('scenery/'+(photo.focus?scene+'-sky':key)+'.jpg')
@@ -476,7 +479,7 @@ function animalBackground(g,photo,tall){
    fadeExtension(fill,tall,left,tall?fade:overlap)
    ctx.drawImage(area,left&&!tall?w-area.width:0,0)
   }
-  if(!focus&&scene!=='kitty'&&scene!=='tiger'){
+  if(!plain&&!focus&&scene!=='kitty'&&scene!=='tiger'){
    const shade=ctx.createLinearGradient(0,0,tall?0:w,tall?h:0)
    const opacity={dog:.55,fox:.57,panda:.63,parrot:.24}[scene]
    const stops=scene==='dog'&&tall?[[0,0],[.26,0],[.34,.47],[.5,.65],[.76,1],[1,1]]:[[0,0],[.33,0],[.5,.65],[.76,1],[1,1]]
@@ -488,15 +491,15 @@ function animalBackground(g,photo,tall){
    ctx.fillRect(0,0,w,h)
   }
   ctx.fillStyle=accent
-  ctx.fillRect(tall?34:left?(focus?866:795):65,tall?43:44,86,4)
+  if(!plain)ctx.fillRect(tall?34:left?(focus?866:795):65,tall?43:44,86,4)
   if(animalFrames.size>=12)animalFrames.delete(animalFrames.keys().next().value)
-  animalFrames.set(key,frame)
+  animalFrames.set(frameKey,frame)
  }
  if(preview){
   const thumb=document.createElement('canvas')
   thumb.width=g.canvas.width;thumb.height=g.canvas.height
   thumb.getContext('2d').drawImage(frame,0,0,thumb.width,thumb.height)
-  animalPreviews.set(key,thumb)
+  animalPreviews.set(frameKey,thumb)
  }
  g.drawImage(frame,0,0)
 }
@@ -623,7 +626,51 @@ function fittedMood(photoInfo,image,tall,w,h){
  return frame
 }
 
-function moodBackground(g,photo,tall){
+const cuteSeries=[
+ {scene:'buttertoast',name:'버터 토스트',accent:'#ffe5ac',base:'#dc975e',metrics:['CPU','RAM']},
+ {scene:'berrycake',name:'딸기 생크림',accent:'#ffd9e4',base:'#e89aa6',metrics:['GPU TEMP','RAM GB']},
+ {scene:'woolmoon',name:'잘 자요 달님',accent:'#ffe197',base:'#8d8cc1',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'feltcottage',name:'숲속 버섯집',accent:'#c2fff2',base:'#94cbc3',metrics:['GPU','RAM']}
+].map((item,tile)=>({...item,tile,group:'cute',side:'right'}))
+
+// Feather the empty margins of each felt vignette into its matching backdrop.
+const cuteTiles=new Map()
+function cuteBackground(g,photo,tall,plain){
+ const w=tall?462:1920,h=tall?1920:462
+ const shade=g.createLinearGradient(0,0,tall?0:w,tall?h:0)
+ shade.addColorStop(0,plain?'#31254080':'#1c1732bd')
+ shade.addColorStop(.55,plain?'#30163238':'#25163599')
+ shade.addColorStop(.77,'#30163200')
+ g.fillStyle=photo.base;g.fillRect(0,0,w,h)
+ g.fillStyle=shade;g.fillRect(0,0,w,h)
+ const key=photo.tile*2+Number(tall)
+ if(!cuteTiles.has(key)){
+  const image=picture('cute.png')
+  if(!image)return
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=462
+  const ctx=tile.getContext('2d'),s=image.naturalWidth/2
+  ctx.drawImage(image,(photo.tile%2)*s+3,Math.floor(photo.tile/2)*s+3,s-6,s-6,0,0,462,462)
+  const mask=ctx.createLinearGradient(0,0,tall?0:462,tall?462:0)
+  for(const p of [0,.1,.9,1])mask.addColorStop(p,p===0||p===1?'transparent':'black')
+  ctx.globalCompositeOperation='destination-in'
+  ctx.fillStyle=mask;ctx.fillRect(0,0,462,462)
+  cuteTiles.set(key,tile)
+ }
+ g.drawImage(cuteTiles.get(key),tall?0:1360,tall?1390:0)
+ g.save()
+ g.fillStyle='#fff6dcaa'
+ for(const [a,b,r] of [[1270,86,14],[1330,330,7],[1840,76,8],[1860,357,13],[1305,151,4],[1810,390,4]]){
+  g.beginPath()
+  const x=tall?b:a,y=tall?a:b
+  g.moveTo(x,y-r)
+  for(const [u,v] of [[r,0],[0,r],[-r,0],[0,-r]])g.quadraticCurveTo(x,y,x+u,y+v)
+  g.fill()
+ }
+ g.restore()
+}
+function moodBackground(g,photo,tall,plain){
+ if(photo.group==='cute')return cuteBackground(g,photo,tall,plain)
  const w=tall?462:1920,h=tall?1920:462
  const image=picture('scenery/'+photo.scene+(tall?'-tall':'-wide')+'.jpg')
  if(!image)return
@@ -638,6 +685,7 @@ function moodBackground(g,photo,tall){
  const fit=tall?['bicycle','magnolia','maple','persimmon','ribbon','pumpkin','spellbook','newyear','midnight','letter','songpyeon'].includes(photo.scene):['chime','newyear','midnight','letter'].includes(photo.scene)
  if(fit)g.drawImage(fittedMood(photo,image,tall,w,h),0,0)
  else g.drawImage(image,(w-width)*.5,(h-height)*(tall?.5:crop[photo.scene]??.5),width,height)
+ if(plain)return
  const shade=g.createLinearGradient(0,0,tall?0:w,tall?h:0)
  const stops=tall?[[0,.52],[.34,.46],[.52,.06],[.8,0],[1,.14]]:
   [[0,.65],[.35,.52],[.52,.28],[.66,0],[1,0]]
@@ -650,12 +698,12 @@ function moodBackground(g,photo,tall){
  g.fillRect(tall?35:moodTextX(photo.scene,photo.side)+4,tall?67:46,72,3)
 }
 
-const moodPhotos=[...moodSeries,...seasonSeries,...occasionSeries]
+const moodPhotos=[...moodSeries,...seasonSeries,...occasionSeries,...cuteSeries]
 const moodScenes=new Set(moodPhotos.map(item=>item.scene))
 const photos=Object.fromEntries([...photoSeries,...animalSeries,...animalPhotos,...moodPhotos].map(item=>[item.scene,item]))
 const themeFamilies={
  ridge:'설산·산악',metro:'도시',stars:'별·오로라',sea:'바다',
- ...animalCollections,mood:'감성',...seasonNames,...occasionNames,other:'기본·내 테마'
+ ...animalCollections,mood:'감성',...seasonNames,...occasionNames,cute:'귀여움',other:'기본·내 테마'
 }
 const themeGroup=t=>photos[t.scene]?.group||t.scene||'other'
 function photoTheme({scene,name,accent,layout,group}){

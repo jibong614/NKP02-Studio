@@ -74,7 +74,7 @@ quality=q;if(stream.Length<74000){if(++small>=4){quality=Math.Min(75,q+12);small
  public void Send(Bitmap b,int rotation){
  byte[] buf=Encode(b,rotation,count==0);bytes=buf.Length;port.Write(buf,0,buf.Length);count++;}
  public void Dispose(){port.Dispose();}
- public static Bitmap Clock(){
+ public static Bitmap Clock(System.Globalization.CultureInfo culture=null){
  var b=new Bitmap(1920,462,PixelFormat.Format24bppRgb);
  using(var g=Graphics.FromImage(b))
  using(var fill=new LinearGradientBrush(new Rectangle(0,0,1920,462),Color.FromArgb(12,25,54),Color.FromArgb(15,91,99),20f))
@@ -84,7 +84,7 @@ quality=q;if(stream.Length<74000){if(++small>=4){quality=Math.Min(75,q+12);small
  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
  g.DrawString(t.ToString("HH:mm:ss"),font,Brushes.White,45,58);
  g.DrawString("NKP02   /   LIVE",label,Brushes.Aquamarine,1260,123);
- g.DrawString(t.ToString("yyyy.MM.dd   ddd"),label,Brushes.White,1260,218);
+ g.DrawString(t.ToString("yyyy.MM.dd   ddd",culture),label,Brushes.White,1260,218);
  g.FillRectangle(Brushes.Aquamarine,0,435,(int)(1920*(t.Second+t.Millisecond/1000.0)/60),27);
  }return b;}
  public static void Test(int n,int r){

@@ -11,7 +11,8 @@ $('navoverlay').classList.toggle('hudOn',$('henabled').checked)
 $('side').insertAdjacentHTML('beforeend','<div class=grow></div><small>STUDIO　/　'+window.studioVersion+'</small>')
 grid.insertAdjacentHTML('afterend','<div id=page></div>')
 preview.insertAdjacentHTML('beforeend','<div id=panelBar><b id=lightMode>영상 밝기</b><input id=brightness type=range min=1 max=100><output id=lum></output><button id=dark>야간</button><button id=blank>검은 화면</button><div class=grow></div><button id=offLayer>테마 끄기</button><button id=wake>밝기 복원</button></div>')
-let prefs=Object.assign({level:100,night:false,nightLevel:25,start:"22:00",end:"07:00",skin:mint,idle:0,game:'',gameIndex:1,seconds:30,rotate:false,on:false,idx:0,safe:true},read('prefs2',{}))
+const initialTheme=themes.findIndex(theme=>theme.scene==='rain')
+let prefs=Object.assign({level:100,night:false,nightLevel:25,start:"22:00",end:"07:00",skin:mint,idle:0,game:'',gameIndex:1,seconds:30,rotate:false,on:initialTheme>=0,idx:Math.max(0,initialTheme),showOverTheme:false,safe:true},read('prefs2',{}))
 const persist=()=>save('prefs2',prefs),page=$('page'),layer=document.createElement('canvas')
 let physical=false,view='',idleSec=0,fg='',black=false,night=false,temporary=false,measure='',lastBright='',lastLayer='',startAt=Date.now(),active=-1,editorIndex=0,selected=0,dragItem=null,boxes=[],undo=[],statsLog=[],spec=[],hist={},boot=false,delay=0,connected=false,wanted=true,lastTx='—',lastSongPoll=0,saveError=false
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt()+';')
@@ -20,6 +21,11 @@ if(!idxOK(prefs.idx))prefs.idx=0
 editorIndex=prefs.idx
 function saveThemes(){try{save('studioThemes',themes);saveError=false;return true}catch{saveError=true;note('저장 공간 부족 · 배경을 줄이거나 테마를 내보내세요.');return false}}
 function palette(v){prefs.skin=v;document.body.style.setProperty('--a',v);persist()}
+if(!read('prefs2',null)&&!savedThemes&&initialTheme>=0){
+ themes[initialTheme].panel=panelConfig('balance')
+ prefs.lastPanel=themes[initialTheme].panel
+ saveThemes()
+}
 palette(prefs.skin)
 function log(s){statsLog.unshift(new Date().toTimeString().slice(0,8)+'   '+s);statsLog.length=Math.min(statsLog.length,35);if($('events'))$('events').textContent=statsLog.join('\n')}
 function lights(){
@@ -33,7 +39,7 @@ function lights(){
  $('lightMode').title=physical?'NKP02 하드웨어 밝기 · 미리보기에는 적용되지 않습니다':'NKP02 모델 확인 전에는 영상 밝기만 조절합니다.'
  $('blank').title=physical?'백라이트를 끄고 프레임 전송을 쉽니다. 다시 켜면 기존 밝기로 돌아옵니다.':'검은 프레임을 표시합니다.'
  if(physical&&black){$('stats').textContent='백라이트 꺼짐';$('status').textContent='화면 꺼짐'}
- else if(connected&&$('status').textContent=='화면 꺼짐'){$('status').textContent='전송 중';$('stats').textContent='전송 재개 중'}
+ else if(connected&&$('status').textContent===tr('화면 꺼짐')){$('status').textContent='전송 중';$('stats').textContent='전송 재개 중'}
  $('dark').textContent=night?'야간 적용 중':prefs.night?'야간 예약':'야간 꺼짐';$('dark').classList.toggle('active',prefs.night)
 }
 $('brightness').oninput=e=>{prefs[night?'nightLevel':'level']=+e.target.value;black=false;persist();lights()}
@@ -44,6 +50,8 @@ function off(){window.markManual?.();prefs.on=prefs.rotate=false;temporary=gameA
 $('offLayer').onclick=off
 function apply(i){
  window.markManual?.()
+ inheritPanel(themes[i])
+ prefs.lastPanel=themes[i].panel||null
  if(themes[i]?.opacity===100)post('cancelWait')
  prefs.idx=i;prefs.on=true;temporary=false;startAt=Date.now();persist();tick(true)
  if(view=='themes')gallery()
@@ -145,15 +153,15 @@ function tick(force=false){
  let choices=themes.map((t,i)=>i).filter(i=>!themes[i].skip)
  if(!choices.length){prefs.rotate=false;note('순환에 사용할 테마를 체크해주세요.')}
  else prefs.idx=choices[(choices.indexOf(prefs.idx)+1)%choices.length]
+ inheritPanel(themes[prefs.idx])
  startAt=Date.now();persist();if(view=='themes'&&!page.contains(document.activeElement))gallery()
  }
  active=focus?-3:saver?-2:game?prefs.gameIndex:prefs.on?prefs.idx:-1
  let theme=focus||themes[active]
  if(saver){let sec=Math.floor(Date.now()/1000)
  theme=preset('휴식','#030608','#030608',[W('CLOCK',4+sec%51,8+(sec*7)%60,88,'#668188')],[W('CLOCK',3+sec%20,7+(sec*7)%80,56,'#668188','',76)])}
- let widgets=theme?(portrait?theme.tall:theme.wide):[]
- let inspect=view=='editor'?(portrait?themes[editorIndex].tall:themes[editorIndex].wide):[]
- let keys=[...widgets,...inspect].map(v=>v.key)
+ const keys=theme?panelKeys(theme,portrait):[]
+ if(view==='editor')keys.push(...widgets().map(v=>v.key))
  let needs=view=='hardware'||window.splitDemand?.()||window.monitorDemand?.()||keys.some(k=>sensorKeys.includes(k)||k.startsWith('GRAPH ')||k.startsWith('BAR ')||k=='APP')
  let needFps=keys.includes('FPS')||window.splitDemand?.()
  let ask='demand|'+Number(needs)+'|'+Number(needFps)
@@ -164,7 +172,7 @@ function tick(force=false){
  if(view=='editor')redraw()
  const title=$('name')
  if(title){
-  const name=theme?.name||title.title
+  const name=theme?tr(theme.name):title.title
   if(name&&title.textContent!==name)title.textContent=name
  }
  $('offLayer').disabled=active==-1&&!prefs.rotate;$('offLayer').textContent=active==-1?'테마 꺼짐':'테마 끄기'
@@ -186,11 +194,17 @@ function refreshThemeImages(url){
  requestAnimationFrame(()=>{
   imageRefreshPending=false
  if(view=='themes')themes.forEach((t,i)=>{
-  if(!loadedPictures.has(t.image)&&!loadedPictures.has('scenery/'+t.scene+'.jpg')&&
+  if(!(photos[t.scene]?.group==='cute'&&loadedPictures.has('cute.png'))&&!loadedPictures.has(t.image)&&!loadedPictures.has('scenery/'+t.scene+'.jpg')&&
      !loadedPictures.has('scenery/'+t.scene+'-wide.jpg')&&!loadedPictures.has('scenery/'+t.scene+'-sky.jpg')&&!loadedPictures.has(album))return
   const canvas=$('tiles')?.children[i]?.querySelector('canvas')
-  if(canvas?.dataset.ready)paint(canvas,t,false,-1,true)
+  if(!canvas?.dataset.ready)return
+  const bounds=canvas.getBoundingClientRect()
+  if(bounds.width&&bounds.bottom>=-350&&bounds.top<=innerHeight+350)paint(canvas,t,false,-1,true)
  })
+ if(view==='themes'){
+  const theme=themes[prefs.idx]
+  if([...loadedPictures].some(url=>(url==='cute.png'&&photos[theme.scene]?.group==='cute')||url===theme.image||url.startsWith('scenery/'+theme.scene+'.')||url.startsWith('scenery/'+theme.scene+'-')))refreshPanelChoices()
+ }
  loadedPictures.clear()
  if(view=='editor')redraw()
  if(active>=0)tick(true)
@@ -206,12 +220,11 @@ function gallery(){
   const theme=themes[Number(canvas.dataset.theme)]
   canvas.dataset.ready='1'
   if(theme)paint(canvas,theme,false,-1,true)
-  tileObserver.unobserve(canvas)
  }
 },{rootMargin:'350px'})
  tileObserver.disconnect()
  const previousScroll=window.scrollY
- page.innerHTML=`<div class="themeTools">
+ page.innerHTML=`<div class="card" id="panelControls"></div><div class="themeTools">
   <div class="flow"><input type="search" id="themeSearch" placeholder="테마 검색" aria-label="테마 검색">
    <div class="grow"></div><button onclick="post('import')">가져오기</button>
    <button onclick="post('export|'+JSON.stringify(themes[prefs.idx]))">내보내기</button>
@@ -221,6 +234,7 @@ function gallery(){
   </div></div>
   <div class="flow familyFilter" id="familyFilter" aria-label="테마 모음"></div>
   <div class="tiles" id="tiles"></div><p id="themeEmpty" hidden>검색 결과가 없습니다.</p>`
+ panelControls()
  $('stack').checked=!!prefs.showOverTheme
  $('stack').onchange=e=>{prefs.showOverTheme=e.target.checked;persist();tick(true)}
  $('cycle').checked=prefs.rotate
@@ -270,7 +284,7 @@ function filterThemes(){
  let count=0
  for(const [i,el] of [...$('tiles').children].entries()){
   const t=themes[i]
-  el.hidden=(themeFamily!==''&&themeGroup(t)!==themeFamily)||!t.name.toLocaleLowerCase().includes(query)
+  el.hidden=(themeFamily!==''&&themeGroup(t)!==themeFamily)||![t.name,tr(t.name)].some(name=>name.toLocaleLowerCase().includes(query))
   if(!el.hidden)count++
  }
  for(const button of $('familyFilter').children){
@@ -280,12 +294,12 @@ function filterThemes(){
  }
  $('themeEmpty').hidden=count!==0
 }
-function editAt(i){route('editor');editorIndex=i;editor();tick(true)}
-function newTheme(){themes.push(preset('내 테마 '+(themes.length+1),'#0d1425','#20385d',[W('CLOCK',6,23,124)]));saveThemes();editAt(themes.length-1)}
+function editAt(i){undo=[];route('editor');editorIndex=i;editor();tick(true)}
+function newTheme(){themes.push({...preset('내 테마 '+(themes.length+1),'#0d1425','#20385d',[W('CLOCK',6,23,124)]),panel:null});saveThemes();editAt(themes.length-1)}
 function copyTheme(i){let t=structuredClone(themes[i]);t.id='';t.name+=' 복사';themes.push(t);if(!saveThemes()){themes.pop();return}gallery()}
 function removeTheme(i){
  if(themes.length<=1)return note('마지막 테마는 남겨두세요.')
- if(!confirm(themes[i].name+' 테마를 삭제할까요?'))return
+ if(!confirm(tr(themes[i].name)+' · '+tr('테마를 삭제할까요?')))return
  if(i==prefs.idx)prefs.on=false
  if(i==prefs.gameIndex)prefs.game=''
  themes.splice(i,1)
@@ -294,6 +308,10 @@ function removeTheme(i){
 }
 function settingsPage(){
  page.innerHTML=`<div class=shelf>
+ <div class="card languageRow"><label for="studioLanguage">언어</label><select id="studioLanguage">
+  <option value="auto">Windows와 동일</option><option value="ko" translate="no">한국어</option>
+  <option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option>
+ </select></div>
  <div class=card><h3>디스플레이 자동화</h3>
  <div class=line><label><input id=nightSwitch type=checkbox>야간 자동 조절</label><label>밝기<input type=number id=nl min=1 max=100 value="${prefs.nightLevel}">%</label></div>
  <div class=line><input type=time id=fromTime value="${prefs.start}">부터<input type=time id=toTime value="${prefs.end}">까지</div>
@@ -308,6 +326,7 @@ function settingsPage(){
  <p>Studio 창의 강조 색상을 바꿉니다.</p>
  <div class=line><b>Studio ${window.studioVersion}</b><button onclick="post('retry')">USB 재연결</button></div><p>USB 연결이 끊겼을 때 다시 연결하세요.</p></div>
  <div class=card style="grid-column:1/-1"><h3>이번 실행의 연결 기록</h3><div id=events class=log></div></div></div>`
+ studioLocale.bind()
  $('events').textContent=statsLog.join('\n')||'연결 기록이 없습니다.'
  $('bootToggle').checked=boot;$('safe').checked=prefs.safe;$('nightSwitch').checked=prefs.night;$('gameTheme').value=prefs.gameIndex
  $('saveAuto').onclick=()=>{Object.assign(prefs,{game:$('gameNames').value.trim(),gameIndex:+$('gameTheme').value,idle:clamp($('idleMin').value,0,240),night:$('nightSwitch').checked,nightLevel:clamp($('nl').value,1,100),start:$('fromTime').value||'22:00',end:$('toTime').value||'07:00'});temporary=false;persist();tick(true);settingsPage();note('자동화를 저장했습니다.')}
@@ -317,15 +336,26 @@ function settingsPage(){
 }
 
 function current(){return themes[editorIndex]}
-function widgets(){return portrait?current().tall:current().wide}
+function widgets(){
+ const theme=current()
+ const layout=theme.panel?.wide?theme.panel:theme
+ return portrait?layout.tall:layout.wide
+}
 function checkpoint(){undo.push(structuredClone(current()));if(undo.length>15)undo.shift()}
-function redraw(){if($('stage'))boxes=paint($('stage'),current(),portrait,selected)}
-function changedTheme(rebuild=true){saveThemes();if(rebuild)editor();redraw();tick(true)}
+function redraw(){
+ if(!$('stage'))return
+ const theme=current()
+ boxes=paint($('stage'),theme.panel?.id==='free'?theme:{...theme,panel:null},portrait,selected)
+}
+function changedTheme(rebuild=true){
+ if(current().panel?.id!=='free')current().panel=null
+ if(editorIndex===prefs.idx)prefs.lastPanel=current().panel
+ saveThemes();if(rebuild)editor();redraw();tick(true)}
 function alter(fn){checkpoint();fn();selected=clamp(selected,0,widgets().length-1);changedTheme()}
 function editor(){
  let t=current(),items=widgets(),v=items[selected]
  page.innerHTML=`<div class=flow><button onclick="route('themes')">‹ 목록</button><input id=tname maxlength=26 value="${esc(t.name)}" class=grow><button id=undo>↶ 실행 취소</button><button onclick="orientEditor()" title="출력 방향도 함께 바뀝니다">${portrait?'가로':'세로'}로 전환</button><button class=prime onclick="apply(editorIndex);note('패널에 적용했습니다.')">패널 적용</button></div>
- <p>위젯을 드래그해 이동하세요. 변경 사항은 자동 저장됩니다.</p>
+ <p>${t.panel&&t.panel.id!=='free'?'원본 위젯을 편집하면 이 배경은 원본 배치로 전환됩니다. ':''}위젯을 드래그해 이동하세요. 변경 사항은 자동 저장됩니다.</p>
  <div id=designer><div><canvas id=stage></canvas></div>
  <div class=card><div class=flow><label>배경<input type=color id=bg value="${t.bg}"><input type=color id=end value="${t.end}"></label>불투명도<input type=range id=opacity min=0 max=100 value=${t.opacity}><output id=op>${t.opacity}%</output><button id=choose>사진</button><input hidden type=file accept="image/png,image/jpeg,image/webp" id=photo><button class=bare id=noPhoto>제거</button></div>
  <div class="line flow"><select id=widgetType>${kinds.map(k=>'<option value="'+k+'">'+(titles[k]||k)+'</option>').join('')}</select><button id=addW>＋ 위젯</button><select class=grow id=which>${items.map((a,i)=>'<option value="'+i+'">'+(i+1)+' · '+(titles[a.key]||a.key)+'</option>').join('')}</select><button id=duplicate>복제</button><button id=removeW>삭제</button></div>
@@ -388,11 +418,11 @@ function displayHardware(){
  d.querySelector('small').textContent='최저 '+min+'　평균 '+avg.toFixed(1)+'　최고 '+max
   drawSensorGraph(g,k,0,0,320,64,prefs.skin)
  }
- let list=Object.keys(values).filter(k=>sensorKeys.includes(k)&&values[k]&&values[k]!='—'&&!hist[k])
+ let list=Object.keys(values).filter(k=>sensorKeys.includes(k)&&values[k]&&values[k]!='—'&&!graphKeys.includes(k))
  $('moreSensors').replaceChildren()
  for(let k of list){let b=document.createElement('button');b.className='chip';b.textContent=k+'　'+values[k];b.onclick=()=>window.addSensor(k);$('moreSensors').append(b)}
 }
-let lastOrientation=portrait
+let lastOrientation=portrait,lastChoicePaint=0
 chrome.webview.addEventListener('message',e=>{
  if(e.data.startsWith('img|'))return
  let [k,a,b,c,d,p,g,ct,gt]=e.data.split('|')
@@ -406,12 +436,14 @@ chrome.webview.addEventListener('message',e=>{
  if(k=='peak'){peaks.shift();peaks.push(clamp(+a,0,1));if(peaks.length&&audioOn&&Date.now()-lastPeakPaint>=245){lastPeakPaint=Date.now();tick()}}
  if(k=='metrics'){
  Object.assign(values,{CPU:a,RAM:b,FPS:c,APP:d,GPU:g,'CPU TEMP':ct,'GPU TEMP':gt})
- for(let key of graphKeys){
- let n=parseFloat(values[key]);if(!isFinite(n))continue
- let h=hist[key]??=[];h.push({t:Date.now(),v:n});if(h.length>125)h.shift()
- }}
+ samplePanels()
+ }
  if(k=='extra'){for(let key of sensorKeys)if(!['CPU','GPU','RAM','CPU TEMP','GPU TEMP','FPS'].includes(key))delete values[key];for(let item of a.split(';')){let [key,v]=item.split('=');if(key)values[key]=v}}
  if(k=='metrics'||k=='extra')updateSensors()
+ if(k==='metrics'&&view==='themes'&&Date.now()-lastChoicePaint>4000){
+  lastChoicePaint=Date.now()
+  refreshPanelChoices()
+ }
  if(k==='metrics')window.updateWarning?.()
  if(k=='specs'){spec=e.data.split('|').slice(1);displayHardware()}
  if(k=='boot'){boot=+a==1;delay=+b;if($('bootToggle')){$('bootToggle').checked=boot;$('delay').value=delay}}
@@ -421,13 +453,19 @@ chrome.webview.addEventListener('message',e=>{
  if(k=='wake')$('wake').click()
  if(k=='off'){physical=false;lights()}
  if(k=='import'){
- try{let t=cleanTheme(JSON.parse(e.data.slice(7)));t.id='';themes.push(t);if(!saveThemes()){themes.pop();return}route('themes');note('가져온 테마를 목록 끝에 추가했습니다.')}catch{note('테마 파일을 읽을 수 없습니다.')}}
+ try{let t=cleanTheme(JSON.parse(e.data.slice(7)));t.id='';t.panel??=null;themes.push(t);if(!saveThemes()){themes.pop();return}route('themes');note('가져온 테마를 목록 끝에 추가했습니다.')}catch{note('테마 파일을 읽을 수 없습니다.')}}
  if(k=='stats')connection()
  if(k=='on'||k=='off'){connected=k=='on';lights();log(connected?a+' 연결됨':'전송 중지');connection()}
  if(k=='note')log(a)
  if(k=='source'){connection();log('소스 변경 · '+a);if(view=='video'&&tab!='video')show('video',false)}
 })
+$('screen').addEventListener('click',selectPanelSensor)
 post('boot')
 route('home')
 setInterval(()=>{tick();if(view=='hardware')displayHardware()},1000)
 
+
+setInterval(()=>{
+ const panel=themes[active]?.panel
+ if(panel?.slots.some(slot=>slot.style==='fan'&&panelReading(slot.key)>0))tick()
+},150)

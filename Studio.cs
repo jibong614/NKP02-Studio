@@ -31,7 +31,7 @@ partial class App {
      using(var font=new Font("Segoe UI",28,FontStyle.Bold,GraphicsUnit.Pixel))
      using(var text=new SolidBrush(Color.White))
      using(var background=new SolidBrush(Color.FromArgb(240,172,42,48))){
-         string label="온도 경고  "+temperatureWarning;
+         string label=StudioLanguage.Text("온도 경고","Temperature alert","温度警告","温度警报")+"  "+temperatureWarning;
          int width=Math.Min(size.Width-16,(int)g.MeasureString(label,font).Width+30);
          var box=new Rectangle((size.Width-width)/2,8,width,50);
          g.FillRectangle(background,box);
@@ -119,9 +119,9 @@ partial class App {
  }
  void Wake(){blackout=false;light=100;Post("wake");if(panel==null)RetryLink();else SendLevel();Pace();RequestFrame();}
  void SnapshotTheme(string data){
- using(var d=new SaveFileDialog{Filter="Studio 테마|*.nkp02",FileName="Studio-Theme.nkp02"})if(d.ShowDialog(this)==DialogResult.OK)File.WriteAllText(d.FileName,data);}
+ using(var d=new SaveFileDialog{Filter=StudioLanguage.Text("Studio 테마","Studio Theme","Studio テーマ","Studio 主题")+"|*.nkp02",FileName="Studio-Theme.nkp02"})if(d.ShowDialog(this)==DialogResult.OK)File.WriteAllText(d.FileName,data);}
  void ImportTheme(){
- using(var d=new OpenFileDialog{Filter="Studio 테마|*.nkp02"})if(d.ShowDialog(this)==DialogResult.OK){
+ using(var d=new OpenFileDialog{Filter=StudioLanguage.Text("Studio 테마","Studio Theme","Studio テーマ","Studio 主题")+"|*.nkp02"})if(d.ShowDialog(this)==DialogResult.OK){
  if(new FileInfo(d.FileName).Length>3000000)throw new Exception("3 MB 이하 테마만 가져올 수 있습니다.");
  Post("import|"+File.ReadAllText(d.FileName));}}
 }

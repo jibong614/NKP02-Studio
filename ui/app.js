@@ -110,7 +110,11 @@ function listWindows(){
  if(!target)return
  const selected=target.value||currentWindow?.handle
  target.replaceChildren(new Option('표시할 창을 선택하세요',''))
- for(const item of windowChoices)target.add(new Option(item.name,item.handle))
+ for(const item of windowChoices){
+  const option=new Option(item.name,item.handle)
+  option.translate=false
+  target.add(option)
+ }
  if(windowChoices.some(item=>item.handle===selected))target.value=selected
  $('captureWindow').disabled=!target.value
 }
@@ -194,8 +198,9 @@ function renderQueue(){
    return b
   }
   const title=btn(item.title,item.title,()=>play(i),true)
+  if(item.path)title.translate=false
   const tag=document.createElement('span')
-  tag.className='mediaTag';tag.textContent=item.path?'파일':item.list?'목록':'YT'
+  tag.className='mediaTag';tag.textContent=item.path?tr('파일'):item.list?'목록':'YT'
   title.prepend(tag)
   if(item.list&&item===playing){
    btn('‹','이전 곡',()=>post('control|prev'))
@@ -212,7 +217,7 @@ function renderQueue(){
   box.append(row)
  })
  box.scrollTop=scroll
- if($('queueCount'))$('queueCount').textContent=q.length+'개'
+ if($('queueCount'))$('queueCount').textContent=String(q.length)
  playbackLabel()
 }
 function playbackLabel(){
@@ -293,7 +298,7 @@ chrome.webview.addEventListener('message',e=>{let [k,a,b,c,d]=e.data.split('|')
   if($('windowStatus'))$('windowStatus').textContent='창 캡처 중'
  }else currentWindow=null
  if(a==='region'&&c)currentArea=c.split(',').map(Number)
- $('name').title=b;$('name').textContent=window.currentThemeName?.()||b;let wasWaiting=source=='waiting';source=a;
+ $('name').translate=!['file','window'].includes(a);$('name').title=b;$('name').textContent=window.currentThemeName?.()||b;let wasWaiting=source=='waiting';source=a;
  if(b!='영역 확인 중')save('lastSource',a=='waiting'?'screen':a)
  if(a=='waiting'||(wasWaiting&&a=='screen'))show('screen',false)
  if(wasWaiting&&a=='clock'&&tab=='screen')show('clock',false)

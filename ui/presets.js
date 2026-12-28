@@ -374,7 +374,7 @@ function saveSlot(slot){
  note(name+' 프리셋을 저장했습니다.')
 }
 function removeSlot(slot){
- if(!confirm(profiles[slot].name+' 프리셋을 삭제할까요?'))return
+ if(!confirm(profiles[slot].name+' · '+tr('프리셋을 삭제할까요?')))return
  const index=cycleList.findIndex(item=>item.slot===slot)
  if(index>=0){
   cycleRun=null
@@ -491,7 +491,7 @@ function presetPage(){
   if(p)scheduleEditor(row,i)
   buttons.apply.onclick=()=>activate(i)
   buttons.save.onclick=()=>{
-   if(!p||confirm(p.name+' 프리셋을 현재 화면으로 갱신할까요?'))saveSlot(i)
+   if(!p||confirm(p.name+' · '+tr('프리셋을 현재 화면으로 갱신할까요?')))saveSlot(i)
   }
   buttons.update.onclick=()=>updateApps(i)
   buttons.remove.onclick=()=>removeSlot(i)

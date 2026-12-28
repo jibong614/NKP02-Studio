@@ -31,6 +31,7 @@ function musicPage(){
 }
 function refreshMusic(){
  if(!$('musicTitle'))return
+ $('musicTitle').translate=!track
  $('musicTitle').textContent=track||'재생 중인 곡이 없습니다'
  $('musicArtist').textContent=artist||''
  const image=$('musicCover')
