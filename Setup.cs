@@ -84,11 +84,12 @@ class Setup{
  File.Delete(P.Combine(home,"ui","official.js"));
  foreach(var name in new[]{"AutumnLeaves","Medical","Reflection","Seascape"}){
   var folder=P.Combine(home,"ui","official",name);
+  if(!Directory.Exists(folder))continue;
   var files=name=="Reflection"
    ?new[]{"back.png","2.png","3.png","6.png","7.png","8.png","9.png","10.png","11.png","12.png"}
    :new[]{"back.png","data.png","decoration.png"};
   foreach(var file in files)File.Delete(P.Combine(folder,file));
-  if(Directory.Exists(folder)&&!Directory.EnumerateFileSystemEntries(folder).Any())Directory.Delete(folder);
+  if(!Directory.EnumerateFileSystemEntries(folder).Any())Directory.Delete(folder);
  }
  var oldThemes=P.Combine(home,"ui","official");
  if(Directory.Exists(oldThemes)&&!Directory.EnumerateFileSystemEntries(oldThemes).Any())Directory.Delete(oldThemes);
