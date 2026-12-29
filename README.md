@@ -5,8 +5,8 @@
   <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
   <p>196가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
   <p>
-    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.6/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.6</strong></a>
-    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.6">릴리스 정보</a>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.7/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.7</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.7">릴리스 정보</a>
     &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
   </p>
   <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
@@ -18,7 +18,7 @@
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.6/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.7/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
 4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 테마의 미리보기를 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
 
 | 설치 옵션 | 필요한 경우 |
@@ -28,7 +28,16 @@
 | 내 동영상 재생 | PC에 저장한 동영상을 재생할 때. FFmpeg를 내려받습니다. |
 | 확장 모니터 | 새 PC에 가상 모니터를 처음 설치할 때. 관리자 승인이 필요합니다. |
 
-Studio와 설치 파일에는 배포자 전자 서명이 없습니다. 업데이트할 때는 트레이 아이콘을 우클릭해 **종료**를 선택한 후 새 설치 파일을 실행하세요. 기존 설정과 재생목록은 유지됩니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
+Studio와 설치 파일에는 배포자 전자 서명이 없습니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
+
+### 자동 업데이트
+
+**v1.0.6 이하**를 사용 중이라면 트레이 아이콘을 우클릭해 **종료**를 선택하고 위 설치 파일을 실행하세요. v1.0.7부터는 Studio를 시작할 때 GitHub에서 최신 정식 릴리스를 확인합니다.
+
+새 버전이 있으면 Studio 창에 알림이 뜹니다. 트레이로 시작한 경우 Windows 알림을 눌러 Studio를 열 수 있습니다.
+
+- **지금 업데이트**를 누르면 설치 파일을 내려받아 SHA-256 해시와 버전을 검증합니다. 검증이 끝나면 Studio를 종료하고 업데이트한 뒤 다시 실행합니다. 이때 화면 전송이 잠시 중단되며 기존 설정과 재생목록은 유지됩니다.
+- **나중에**를 누르면 알림을 닫습니다. **설정 → 앱 설정 → 업데이트 확인**에서 다시 확인할 수 있습니다.
 
 ### 트레이와 진단 로그
 

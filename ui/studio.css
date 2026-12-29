@@ -564,3 +564,15 @@ body[data-view=themes] #page {display:flex;flex-direction:column;flex:1;min-heig
  #tiles .rotation {padding:4px 2px 0}
  #tiles .rotation .period {width:66px}
 }
+
+#updateNotice {
+ position:fixed;right:22px;bottom:62px;z-index:10;width:352px;
+ padding:18px 20px;background:#182333;border:1px solid #3a5468;
+ box-shadow:0 10px 40px #0008;border-radius:14px;
+}
+#updateNotice b,#updateSettings b {font-size:15px;color:var(--a)}
+#updateNotice p,#updateSettings p {font-size:13px;line-height:1.6;margin:8px 0;color:#c4d2e4}
+#updateNotice .flow {justify-content:flex-end;margin-top:14px}
+#updateNotice progress,#updateSettings progress {width:100%;height:8px;accent-color:var(--a)}
+#updateSettings {padding:14px 0;margin:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#updateSettings .updateAction {margin-top:4px}

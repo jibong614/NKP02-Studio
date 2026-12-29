@@ -36,6 +36,7 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
     <Reference Include="System.Windows.Forms" />
@@ -58,6 +59,8 @@
     <Compile Include="App.cs"><SubType>Code</SubType></Compile>
     <Compile Include="Studio.cs"><SubType>Code</SubType></Compile>
     <Compile Include="StudioLog.cs" />
+    <Compile Include="StudioUpdate.cs" />
+    <Compile Include="AppUpdate.cs" />
     <Compile Include="StudioVersion.cs" />
     <Compile Include="Mixer.cs" />
     <Compile Include="Audio.cs"><SubType>Code</SubType></Compile>

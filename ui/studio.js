@@ -466,8 +466,11 @@ function settingsPage(){
  <div class=line><label><input id=safe type=checkbox>전송 오류 시 30초간 최대 12 FPS</label><button id=saveBoot>적용</button></div>
  <h3 style="margin-top:26px">포인트 색상</h3><div id=skins class=flow></div>
  <p>Studio 창의 강조 색상을 바꿉니다.</p>
- <div class=line><b>Studio ${window.studioVersion}</b><button onclick="post('retry')">USB 재연결</button></div><p>USB 연결이 끊겼을 때 다시 연결하세요.</p></div>
+ <div id="updateSettings"><b></b><p></p><progress max="100" hidden></progress>
+ <button class="updateAction">업데이트 확인</button></div>
+ <div class=line><button onclick="post('retry')">USB 재연결</button></div><p>USB 연결이 끊겼을 때 다시 연결하세요.</p></div>
  <div class=card style="grid-column:1/-1"><h3>이번 실행의 연결 기록</h3><div id=events class=log></div></div></div>`
+ studioUpdates.bind()
  studioLocale.bind()
  $('events').textContent=statsLog.join('\n')||'연결 기록이 없습니다.'
  $('bootToggle').checked=boot;$('safe').checked=prefs.safe;$('nightSwitch').checked=prefs.night;$('gameTheme').value=prefs.gameIndex

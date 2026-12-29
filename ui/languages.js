@@ -1,5 +1,18 @@
 // Korean source text maps to English, Japanese and Simplified Chinese.
 const studioMessages={
+ "업데이트 확인":["Check for updates","更新を確認","检查更新"],
+ "업데이트 확인 중":["Checking for updates","更新を確認中","正在检查更新"],
+ "최신 버전을 사용 중입니다.":["You have the latest version.","最新バージョンを使用中です。","已是最新版本。"],
+ "새 버전이 있습니다.":["A new version is available.","新しいバージョンがあります。","有新版本可用。"],
+ "업데이트 다운로드 중":["Downloading update","更新をダウンロード中","正在下载更新"],
+ "설치 후 Studio가 다시 시작됩니다.":["Studio will restart after installation.","インストール後にStudioが再起動します。","安装后 Studio 将重启。"],
+ "업데이트를 확인하지 못했습니다. 네트워크를 확인하세요.":["Could not check for updates. Check your connection.","更新を確認できません。接続を確認してください。","无法检查更新。请检查网络连接。"],
+ "설치 파일을 검증하지 못했습니다. 다시 다운로드하세요.":["Verification failed. Download the installer again.","検証に失敗しました。再ダウンロードしてください。","安装文件验证失败。请重新下载。"],
+ "다운로드에 실패했습니다. 다시 시도하세요.":["Download failed. Try again.","ダウンロードに失敗しました。再試行してください。","下载失败。请重试。"],
+ "설치된 Studio에서 업데이트할 수 있습니다.":["Updates are available in the installed app.","インストール済みのStudioで更新できます。","请在已安装的 Studio 中更新。"],
+ "지금 업데이트":["Update now","今すぐ更新","立即更新"],
+ "다시 시도":["Retry","再試行","重试"],
+ "나중에":["Later","後で","稍后"],
  "현재 테마 찾기":["Find current","使用中を表示","定位当前主题"],
  "테마 목록":["Themes","テーマ一覧","主题库"],
  "순환 설정":["Rotation","自動切替","轮播设置"],

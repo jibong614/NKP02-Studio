@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.IO.Compression;
 using System.Drawing;
 using System.Diagnostics;
@@ -56,6 +57,74 @@ class Setup{
  int result=Run(P.Combine(dir,"InstallDisplay.exe"),"");
  if(result==3010)MessageBox.Show("확장 화면을 사용하려면 다시 시작하세요.");
  else if(result!=0)throw new Exception(result==10?"기존 가상 디스플레이 또는 설정 폴더가 있어 설치를 건너뛰었습니다.":"가상 모니터 설치 코드 "+result);}}
+ static void CleanupStage(string folder){
+  try{if(Directory.Exists(folder))Directory.Delete(folder,true);}
+  catch(IOException ex){Debug.WriteLine(ex);}
+  catch(UnauthorizedAccessException ex){Debug.WriteLine(ex);}
+ }
+ static void ReplaceAppFiles(string stage){
+  var backup=stage+".backup";
+  var replaced=new List<string>();
+  try{
+   foreach(var file in Directory.GetFiles(stage,"*",SearchOption.AllDirectories)){
+    var relative=file.Substring(stage.Length+1);
+    var target=P.Combine(home,relative);
+    Directory.CreateDirectory(P.GetDirectoryName(target));
+    if(File.Exists(target)){
+     var original=P.Combine(backup,relative);
+     Directory.CreateDirectory(P.GetDirectoryName(original));
+     File.Replace(file,target,original);
+    }else File.Move(file,target);
+    replaced.Add(relative);
+   }
+  }catch{
+   replaced.Reverse();
+   foreach(var relative in replaced){
+    var target=P.Combine(home,relative);
+    var original=P.Combine(backup,relative);
+    if(File.Exists(original))File.Replace(original,target,null);
+    else File.Delete(target);
+   }
+   throw;
+  }
+  CleanupStage(backup);
+ }
+
+ static int ApplyUpdate(int pid,bool tray){
+  var exe=P.Combine(home,"Studio.exe");
+  Process previous;
+  try{previous=Process.GetProcessById(pid);}
+  catch(ArgumentException){previous=null;}
+  using(previous){
+   if(previous!=null&&!previous.WaitForExit(30000))
+    throw new IOException("Studio 종료 대기 시간이 초과되었습니다.");
+  }
+  int result=0;
+  using(var gate=new System.Threading.Mutex(false,@"Local\NKP02StudioPanel")){
+   try{
+    if(!gate.WaitOne(10000))throw new IOException("Studio가 실행 중입니다.");
+   }catch(System.Threading.AbandonedMutexException){}
+   try{
+    var current=FileVersionInfo.GetVersionInfo(exe);
+    if(new Version(current.ProductVersion)>=new Version(StudioVersion.Number))
+     throw new InvalidDataException("이미 최신 버전입니다.");
+    var stage=P.Combine(home,"stage-"+Guid.NewGuid().ToString("N"));
+    try{
+     Bundle(stage,"app/");
+     var next=FileVersionInfo.GetVersionInfo(P.Combine(stage,"Studio.exe"));
+     if(next.ProductVersion!=StudioVersion.Number)throw new InvalidDataException("Studio 버전이 일치하지 않습니다.");
+     ReplaceAppFiles(stage);
+    }finally{
+     CleanupStage(stage);
+    }
+   }catch(Exception ex){
+    result=1;
+    MessageBox.Show("업데이트를 완료하지 못했습니다.\n"+ex.Message,"NKP02 Studio");
+   }finally{gate.ReleaseMutex();}
+  }
+  Process.Start(new ProcessStartInfo(exe,tray?"--tray 0":""){WorkingDirectory=home});
+  return result;
+ }
  static void Install(bool startup,bool sensors,bool display,bool video,Action<string> status){
  System.Threading.Mutex mutex;
  if(System.Threading.Mutex.TryOpenExisting(@"Local\NKP02StudioPanel",out mutex)){mutex.Dispose();throw new Exception("트레이에서 NKP02 Studio를 종료한 후 다시 시도하세요.");}
@@ -106,6 +175,8 @@ class Setup{
  Application.EnableVisualStyles();
  try{
  if(args.Length==4&&args[0]=="--admin"){if(args[1]!=sid)return 4;Admin(args[2]=="1",args[3]=="1");return 0;}
+ if(args.Length==3&&args[0]=="--apply-update"&&(args[2]=="tray"||args[2]=="window"))
+  return ApplyUpdate(int.Parse(args[1]),args[2]=="tray");
  if(args.SequenceEqual(new[]{"--update"})){
   bool startup=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run","NKP02 Studio",null)!=null;
   Install(startup,false,false,false,x=>{});

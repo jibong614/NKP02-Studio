@@ -146,6 +146,7 @@ partial class App:Form{ Hud hud;
  if(windowIcon!=null)Icon=windowIcon;
  trayIcon=LoadTrayIcon();
  tray=new NotifyIcon{Text=Text,Icon=trayIcon,Visible=true};tray.DoubleClick+=(s,e)=>Restore();
+ tray.BalloonTipClicked+=(s,e)=>{if(updateNotice){updateNotice=false;Restore();}};
  var menu=new ContextMenuStrip();menu.Items.Add("Studio 열기",null,(s,e)=>Restore());menu.Items.Add("전송 시작 / 중지",null,(s,e)=>Toggle());menu.Items.Add("패널 화면 켜기 / 끄기",null,(s,e)=>Post("panelToggle"));menu.Items.Add("화면 복구 · 밝기 100%",null,(s,e)=>Wake());menu.Items.Add("다시 연결",null,(s,e)=>RetryLink());presetMenu=new ToolStripMenuItem("화면 프리셋"){Enabled=false};
  menu.Items.Add(presetMenu);
  menu.Items.Add("진단 로그 열기",null,(s,e)=>{
@@ -190,6 +191,7 @@ partial class App:Form{ Hud hud;
  StudioLog.Write("session.closing reason="+(exitReason??e.CloseReason.ToString())+
   " source="+src+" connected="+(panel!=null));
  closing=true;
+ updateCancellation.Cancel();
  ReleasePresetKeys();
  monitor.Stop();
  timer.Stop();
@@ -346,6 +348,8 @@ partial class App:Form{ Hud hud;
  Switch("youtube","YouTube  ·  "+(list!=""?"플레이리스트":id));}
  async void Command(string raw){
  try{var a=raw.Split('|');switch(a[0]){
+ case "checkUpdate":CheckForUpdates();return;
+ case "installUpdate":InstallUpdate();return;
  case "language":SetLanguage(a[1]);break;
  case "light":if(blackout!=(a[2]=="1")){frames=0;stats.Restart();}light=Math.Max(1,Math.Min(100,int.Parse(a[1])));blackout=a[2]=="1";compat=a[3]=="1";Pace();timer.Start();SendLevel();break;
  case "layer":SetScene(a[1],a.Length>2&&a[2]=="1",a.Length>3&&a[3]=="1");break;
@@ -385,7 +389,12 @@ partial class App:Form{ Hud hud;
  else if(a[5]=="window"){Switch("clock","시계");Post("resumeWindow");}
  else if(a[5]=="file"||a[5]=="youtube"){src="clock";timer.Start();Post("resume");}
  else Switch("clock","시계");
- if(wantsSend)Connect();break;
+ if(wantsSend)Connect();
+ if(!initialUpdateCheck){
+  initialUpdateCheck=true;
+  CheckForUpdates();
+ }
+ break;
  case "turn":if(a[2]=="screen"){Direction.Apply(Extended(),a[1]=="1"?1:0);Extend();}else {manualOutput=true;Orient(a[1]=="1",false);}break;case "screen":presetAngle=null;Extend();break;case "cancelWait":LeaveExtension();break;case "displaySettings":Process.Start("ms-settings:display");break;
  case "clock":if(src=="screen"||src=="waiting"){LeaveExtension();break;}Clear();Switch("clock","시계");break;
  case "send":Toggle();break;
