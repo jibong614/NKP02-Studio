@@ -106,6 +106,11 @@ class Setup{
  Application.EnableVisualStyles();
  try{
  if(args.Length==4&&args[0]=="--admin"){if(args[1]!=sid)return 4;Admin(args[2]=="1",args[3]=="1");return 0;}
+ if(args.SequenceEqual(new[]{"--update"})){
+  bool startup=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run","NKP02 Studio",null)!=null;
+  Install(startup,false,false,false,x=>{});
+  return 0;
+ }
  if(args.SequenceEqual(new[]{"--install"})){Install(true,true,false,true,x=>{});return 0;}
  const string client=@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
  if(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}","pv",null)==null&&Registry.GetValue(@"HKEY_CURRENT_USER\"+client,"pv",null)==null){
@@ -130,5 +135,5 @@ class Setup{
      Application.Run(form);
  }
  return 0;
- }catch(Exception e){if(args.Contains("--install"))File.WriteAllText(P.Combine(Application.StartupPath,"failure.log"),e.ToString());else MessageBox.Show(e.Message,"NKP02 Studio");return 1;}}
+ }catch(Exception e){if(args.Contains("--install")||args.Contains("--update"))File.WriteAllText(P.Combine(Application.StartupPath,"failure.log"),e.ToString());else MessageBox.Show(e.Message,"NKP02 Studio");return 1;}}
 }

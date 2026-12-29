@@ -45,7 +45,8 @@ partial class App:Form{ Hud hud;
   items[3].Text=StudioLanguage.Text("화면 복구 · 밝기 100%","Restore screen · 100%","画面復元・明るさ100%","恢复屏幕 · 亮度100%");
   items[4].Text=StudioLanguage.Text("다시 연결","Reconnect","再接続","重新连接");
   presetMenu.Text=StudioLanguage.Text("화면 프리셋","Screen presets","画面プリセット","画面预设");
-  items[6].Text=StudioLanguage.Text("종료","Exit","終了","退出");
+  items[6].Text=StudioLanguage.Text("진단 로그 열기","Open diagnostic log","診断ログを開く","打开诊断日志");
+  items[7].Text=StudioLanguage.Text("종료","Exit","終了","退出");
  }
  [DllImport("user32.dll")]static extern bool SetProcessDpiAwarenessContext(IntPtr c);
  WebView2 ui=new WebView2(),yt;CoreWebView2Environment env;
@@ -111,7 +112,31 @@ partial class App:Form{ Hud hud;
  }
  [STAThread]static void Main(string[] args){
  int delay;if(args.Length==2&&args[0]=="--tray"&&int.TryParse(args[1],out delay)&&delay>0)System.Threading.Thread.Sleep(Math.Min(delay,120)*1000);try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{}
- bool first;using(var gate=new System.Threading.Mutex(true,"Local\\NKP02StudioPanel",out first)){if(!first){if(!args.Contains("--tray"))try{using(var ev=System.Threading.EventWaitHandle.OpenExisting(OpenEvent))ev.Set();}catch{}return;}Application.EnableVisualStyles();Application.Run(new App(args.Contains("--tray")));}}
+ bool first;using(var gate=new System.Threading.Mutex(true,"Local\\NKP02StudioPanel",out first)){if(!first){if(!args.Contains("--tray"))try{using(var ev=System.Threading.EventWaitHandle.OpenExisting(OpenEvent))ev.Set();}catch{}return;}
+  bool trayMode=args.Contains("--tray");
+  StudioLog.Start(trayMode);
+  try{
+   Application.EnableVisualStyles();
+   Application.Run(new App(trayMode));
+   StudioLog.Write("session.end");
+  }catch(Exception ex){
+   StudioLog.Error("session.failure",ex);
+   throw;
+  }
+ }
+}
+ bool exitRequested;
+ string exitReason;
+ void ExitStudio(string reason){
+  exitReason=reason;
+  exitRequested=true;
+  Close();
+ }
+ void HideToTray(string reason){
+  StudioLog.Write("tray.hide "+reason+" source="+src+" connected="+(panel!=null));
+  Hide();
+ }
+
  App(bool start){
   open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,OpenEvent);
  monitor.Tick+=(s,e)=>Maintain();monitor.Start();
@@ -123,7 +148,11 @@ partial class App:Form{ Hud hud;
  tray=new NotifyIcon{Text=Text,Icon=trayIcon,Visible=true};tray.DoubleClick+=(s,e)=>Restore();
  var menu=new ContextMenuStrip();menu.Items.Add("Studio 열기",null,(s,e)=>Restore());menu.Items.Add("전송 시작 / 중지",null,(s,e)=>Toggle());menu.Items.Add("패널 화면 켜기 / 끄기",null,(s,e)=>Post("panelToggle"));menu.Items.Add("화면 복구 · 밝기 100%",null,(s,e)=>Wake());menu.Items.Add("다시 연결",null,(s,e)=>RetryLink());presetMenu=new ToolStripMenuItem("화면 프리셋"){Enabled=false};
  menu.Items.Add(presetMenu);
- menu.Items.Add("종료",null,(s,e)=>Close());tray.ContextMenuStrip=menu;
+ menu.Items.Add("진단 로그 열기",null,(s,e)=>{
+  try{Process.Start("notepad.exe","\""+StudioLog.PathName+"\"");}
+  catch(Exception ex){StudioLog.Error("log.open",ex);MessageBox.Show(ex.Message);}
+ });
+ menu.Items.Add("종료",null,(s,e)=>ExitStudio("tray.exit"));tray.ContextMenuStrip=menu;
  SetLanguage(StudioLanguage.Windows);
  #if DEBUG
  if(!startup&&Debugger.IsAttached){
@@ -141,13 +170,25 @@ partial class App:Form{ Hud hud;
  await ui.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.windowsLanguage='"+StudioLanguage.Windows+"';window.studioVersion='"+StudioVersion.Label+"';");
  ui.CoreWebView2.WebMessageReceived+=(o,a)=>{if(a.Source.StartsWith("https://studio.local/"))Command(a.TryGetWebMessageAsString());};
  ui.Source=new Uri("https://studio.local/index.html");
- }catch(Exception ex){if(!startup)MessageBox.Show(ex.Message);Close();}};
+  StudioLog.Write("webview.initialized");
+ }catch(Exception ex){
+  StudioLog.Error("webview.startup",ex);
+  if(!startup)MessageBox.Show(ex.Message);
+  ExitStudio("startup.failure");
+ }};
  Resize+=(s,e)=>{if(WindowState!=FormWindowState.Minimized)RequestFrame();};timer.Tick+=async(s,e)=>await Render();timer.Interval=33;
  FormClosing+=OnStudioClosing;
  }
 
  void OnStudioClosing(object sender,FormClosingEventArgs e){
  if(e.Cancel||closing)return;
+ if(e.CloseReason==CloseReason.UserClosing&&!exitRequested){
+  e.Cancel=true;
+  HideToTray("window.close");
+  return;
+ }
+ StudioLog.Write("session.closing reason="+(exitReason??e.CloseReason.ToString())+
+  " source="+src+" connected="+(panel!=null));
  closing=true;
  ReleasePresetKeys();
  monitor.Stop();
@@ -166,10 +207,14 @@ partial class App:Form{ Hud hud;
  if(windowIcon!=null)windowIcon.Dispose();
  if(last!=null)last.Dispose();
  }
- protected override bool ShowWithoutActivation{get{return startup;}} void Restore(){startup=false;Opacity=1;ShowInTaskbar=true;Show();WindowState=FormWindowState.Normal;Activate();RequestFrame();}
+ protected override bool ShowWithoutActivation{get{return startup;}} void Restore(){StudioLog.Write("tray.restore");startup=false;Opacity=1;ShowInTaskbar=true;Show();WindowState=FormWindowState.Normal;Activate();RequestFrame();}
  async Task Init(WebView2 web,string folder){
  await web.EnsureCoreWebView2Async(env);
  var c=web.CoreWebView2;string host=folder=="ui"?"studio.local":"nkp02.live.local";
+ c.ProcessFailed+=(sender,args)=>{
+  StudioLog.Write("webview.failure view="+folder+" kind="+args.ProcessFailedKind+
+   " reason="+args.Reason+" exitCode="+args.ExitCode);
+ };
  c.SetVirtualHostNameToFolderMapping(host,Path.Combine(root,folder),CoreWebView2HostResourceAccessKind.Deny);
  c.Settings.AreDevToolsEnabled=false;c.Settings.AreDefaultContextMenusEnabled=false;
  c.NavigationStarting+=(s,e)=>{if(!e.Uri.StartsWith("https://"+host+"/"))e.Cancel=true;};
@@ -183,13 +228,13 @@ partial class App:Form{ Hud hud;
  captureMinimized=false;
  gen++;invalidUntil=DateTime.MinValue;ytReady=false;if(movie!=null){movie.Dispose();movie=null;}
  if(yt!=null){var old=yt;yt=null;Controls.Remove(old);old.Dispose();}area=Rectangle.Empty;display=null;src="clock";}
- void Switch(string kind,string title){src=kind;Post("source|"+kind+"|"+title);timer.Start();}
+ void Switch(string kind,string title){StudioLog.Write("source="+kind);src=kind;Post("source|"+kind+"|"+title);timer.Start();}
  void Stop(){if(panel!=null){panel.Dispose();panel=null;}Post("off");}
  void Toggle(){wantsSend=!wantsSend;Post("sending|"+(wantsSend?"1":"0"));if(!wantsSend){Stop();return;}Connect();} void Connect(){
  if(panel!=null){Post("backlight|"+(panel.HasBacklight?"1":"0"));Post("on|"+panel.port.PortName);return;}
  try{panel=new PanelLink();panel.Identify();panel.Backlight(blackout?0:light);Post("backlight|"+(panel.HasBacklight?"1":"0"));frames=0;stats.Restart();Post("on|"+panel.port.PortName);timer.Start();RequestFrame();}
- catch(UnauthorizedAccessException){Stop();Alert("COM 포트를 사용 중입니다. 기존 Live 또는 NACODEX를 종료하세요.");}
- catch(Exception e){Stop();Alert(e.Message);}}
+ catch(UnauthorizedAccessException ex){StudioLog.Error("device.connect",ex);Stop();Alert("COM 포트를 사용 중입니다. 기존 Live 또는 NACODEX를 종료하세요.");}
+ catch(Exception e){StudioLog.Error("device.connect",e);Stop();Alert(e.Message);}}
  static Screen Extended(){return Screen.AllScreens.FirstOrDefault(m=>!m.Primary&&Direction.Supported(m.Bounds.Width,m.Bounds.Height));}
    bool manualOutput;bool tall,reverse;int lastAngle=-1;DateTime invalidUntil,checkAt;
  void Orient(bool vertical,bool inverted){
@@ -344,7 +389,7 @@ partial class App:Form{ Hud hud;
  case "turn":if(a[2]=="screen"){Direction.Apply(Extended(),a[1]=="1"?1:0);Extend();}else {manualOutput=true;Orient(a[1]=="1",false);}break;case "screen":presetAngle=null;Extend();break;case "cancelWait":LeaveExtension();break;case "displaySettings":Process.Start("ms-settings:display");break;
  case "clock":if(src=="screen"||src=="waiting"){LeaveExtension();break;}Clear();Switch("clock","시계");break;
  case "send":Toggle();break;
- case "minimize":if(!startup)WindowState=FormWindowState.Minimized;break;case "tray":Hide();break;
+ case "minimize":if(!startup)WindowState=FormWindowState.Minimized;break;case "tray":HideToTray("toolbar");break;
  case "top":TopMost=a[1]=="1";break;
  case "pick":LeaveExtension();Pick(int.Parse(a[1]),int.Parse(a[2]),a.Length>3&&a[3]=="1");break;
  case "last":if(!File.Exists(areaFile)){Alert("먼저 영역을 선택하세요.");break;}LeaveExtension();var n=File.ReadAllText(areaFile).Split(',').Select(int.Parse).ToArray();SetArea(new Rectangle(n[0],n[1],n[2],n[3]));break;
@@ -358,7 +403,7 @@ partial class App:Form{ Hud hud;
  case "control":if(movie!=null&&a[1]=="pause"){movie.paused=!movie.paused;Post("progress|"+movie.Seconds+"|0|"+(movie.paused?1:0));Alert(movie.paused?"일시 정지":"재생 중");}
  if(yt!=null&&yt.CoreWebView2!=null)yt.CoreWebView2.PostWebMessageAsString(a[1]);break;
  case "snap":if(last!=null)using(var d=new SaveFileDialog{Filter="PNG|*.png",FileName="NKP02-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".png"})if(d.ShowDialog(this)==DialogResult.OK)last.Save(d.FileName,ImageFormat.Png);break;
- } RequestFrame();}catch(Exception ex){if(raw.StartsWith("window|"))Post("presetError|창 캡처 실패 · "+ex.Message);else if(raw.StartsWith("local|")||raw.StartsWith("youtube|"))Post("mediaError|"+ex.Message);else Alert(ex.Message);}}
+ } RequestFrame();}catch(Exception ex){StudioLog.Error("command source="+src,ex);if(raw.StartsWith("window|"))Post("presetError|창 캡처 실패 · "+ex.Message);else if(raw.StartsWith("local|")||raw.StartsWith("youtube|"))Post("mediaError|"+ex.Message);else Alert(ex.Message);}}
  bool queued,again,priority;
  void RequestFrame(){
  if(closing||!IsHandleCreated||!timer.Enabled)return;
@@ -436,7 +481,7 @@ partial class App:Form{ Hud hud;
  if(Visible&&WindowState!=FormWindowState.Minimized&&(priority||preview.ElapsedMilliseconds>=33)){
  ReportHudBounds(hudBounds,last.Size);
  using(var thumb=new Bitmap(last,tall?212:880,tall?880:212))using(var ms=new MemoryStream()){if(flip)thumb.RotateFlip(RotateFlipType.Rotate180FlipNone);thumb.Save(ms,ImageFormat.Jpeg);Post("img|"+Convert.ToBase64String(ms.ToArray()));}priority=false;preview.Restart();}
- }catch(Exception e){if(ticket==gen&&!closing){if(capture!=null){Clear();Switch("clock","시계");Alert("창 캡처 중단 · "+e.Message);}
+ }catch(Exception e){if(ticket==gen&&!closing){StudioLog.Error("render source="+src,e);if(capture!=null){Clear();Switch("clock","시계");Alert("창 캡처 중단 · "+e.Message);}
  else if((display!=null||!area.IsEmpty)&&e is System.ComponentModel.Win32Exception){if(display!=null)Invalid();else Fallback();}else if(panel!=null){if(compat){slowUntil=DateTime.UtcNow.AddSeconds(30);Pace();}Stop();retryAt=DateTime.UtcNow.AddSeconds(3);timer.Start();Alert(e.Message);}else{timer.Stop();Alert(e.Message);}}}finally{busy=false;if(again){again=false;RequestFrame();}}
  }
 }

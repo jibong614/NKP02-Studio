@@ -5,8 +5,8 @@
   <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
   <p>196가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
   <p>
-    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.5/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.5</strong></a>
-    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.5">릴리스 정보</a>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.6/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.6</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.6">릴리스 정보</a>
     &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
   </p>
   <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
@@ -18,7 +18,7 @@
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.5/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.6/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
 4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 테마의 미리보기를 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
 
 | 설치 옵션 | 필요한 경우 |
@@ -28,7 +28,15 @@
 | 내 동영상 재생 | PC에 저장한 동영상을 재생할 때. FFmpeg를 내려받습니다. |
 | 확장 모니터 | 새 PC에 가상 모니터를 처음 설치할 때. 관리자 승인이 필요합니다. |
 
-Studio와 설치 파일에는 배포자 전자 서명이 없습니다. 업데이트할 때는 트레이에서 Studio를 종료한 후 새 설치 파일을 실행하세요. 기존 설정과 재생목록은 유지됩니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
+Studio와 설치 파일에는 배포자 전자 서명이 없습니다. 업데이트할 때는 트레이 아이콘을 우클릭해 **종료**를 선택한 후 새 설치 파일을 실행하세요. 기존 설정과 재생목록은 유지됩니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
+
+### 트레이와 진단 로그
+
+창의 **X**를 누르면 Studio가 트레이로 숨겨지고 NKP02 전송과 확장 모니터 상태가 유지됩니다. 트레이 아이콘을 더블클릭하면 창이 다시 열립니다. 프로그램을 완전히 종료하려면 아이콘을 우클릭해 **종료**를 선택하세요.
+
+갑자기 꺼졌다면 Studio를 다시 실행하고 트레이 메뉴에서 **진단 로그 열기**를 선택하세요. 시작 시각, 화면 소스, 트레이 이동, 종료 사유, WebView2 오류와 예외 호출 경로를 확인할 수 있습니다. 강제 종료로 마지막 기록이 누락되면 다음 실행 시 표시되며, 종료 원인까지 기록되지 않을 수 있습니다.
+
+로그 위치는 `%LOCALAPPDATA%\NKP02 Studio\logs\studio.log`입니다. 파일이 1MB에 도달하면 다음 기록부터 새 파일을 사용하고 직전 로그는 `studio.log.1`에 보관합니다.
 
 ### 언어 설정
 
