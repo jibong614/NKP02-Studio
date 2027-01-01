@@ -10,15 +10,61 @@ function read(key,fallback){
  return JSON.parse(localStorage.getItem(key)||'null')??fallback
 }
 const panelStats={port:'',fps:'',kb:''}
-const paths={pin:'M8 3h8l-1 7 4 5H5l4-5zM12 15v7',hide:'M3 14v6h18v-6M12 3v12m-5-5 5 5 5-5',cam:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',cursor:'M4 3l6 17 3-7 7-3z',screen:'M2 4h20v13H2zM12 17v4m-5 0h10',region:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M8 8h8v8H8z',youtube:'M5 5h14q3 0 3 4v6q0 4-3 4H5q-3 0-3-4V9q0-4 3-4M10 9l5 3-5 3z',file:'M3 5h7l2 3h9v12H3z',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2'}
-function icons(){document.querySelectorAll('[data-i]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><path d="'+paths[b.dataset.i]+'"/></svg>');b.removeAttribute('data-i')})}
+// Each symbol has a 24-unit outline and an optional tinted detail.
+const iconBox=(x,y,w,h,r=2)=>`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 -${r} ${r}h-${w-2*r}a${r} ${r} 0 0 1 -${r} -${r}v-${h-2*r}a${r} ${r} 0 0 1 ${r} -${r}Z`
+const iconCircle=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0Z`
+const paths={
+ home:iconBox(3,3,7,10)+iconBox(14,3,7,6)+iconBox(3,17,7,4,1.5)+iconBox(14,13,7,8),
+ screen:iconBox(2,3.5,20,14,2.5)+'M12 18v3M8 21h8M6 13l3-4 3 3 4-5',
+ video:iconBox(2,4,20,16,3)+'M10 9l5 3-5 3Z',
+ presets:'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h3m5 0h10'+iconCircle(9.5,6,2.4)+iconCircle(15.5,12,2.4)+iconCircle(8.5,18,2.4),
+ split:iconBox(2,4,13,16)+iconBox(18,4,4,16,1.5),
+ focus:iconCircle(12,13.5,8.25)+'M10 2h4M12 2v3M19 7l1.5-1.5M12 13.5l3-4',
+ music:'M9 17.5V5l12-2v12M9 9l12-2'+iconCircle(6,17.5,3)+iconCircle(18,15,3),
+ themes:iconBox(2,3,20,18,3)+'M3 17l5-6 5 5 3-3 5 5'+iconCircle(15.5,8.5,1.7),
+ editor:'M3 21l1.4-5.5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8.5 19.6Z M14.5 5.5l4 4M5 15l4 4M14 21h7',
+ hardware:iconBox(5,5,14,14,3)+iconBox(9,9,6,6,1)+'M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
+ overlay:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ settings:'M10 2h4l.7 2.5 2 .9 2.4-1.1 2.2 3.5-1.9 2.1v4.2l1.9 2.1-2.2 3.5-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.2-3.5 1.9-2.1V9.9L2.7 7.8l2.2-3.5 2.4 1.1 2-.9Z'+iconCircle(12,12,3.4),
+ pin:'M8 3h8l-1 7 4 4v1H5v-1l4-4zM12 15v7',
+ hide:'M3 15v3q0 3 3 3h12q3 0 3-3v-3M12 3v12m-5-5 5 5 5-5',
+ cam:'M5 7h2l2-3h6l2 3h2q3 0 3 3v7q0 3-3 3H5q-3 0-3-3v-7q0-3 3-3Z'+iconCircle(12,13,3.8),
+ reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
+ cursor:'M4 3l6 17 3-7 7-3z',
+ region:'M9 3H5q-2 0-2 2v4M15 3h4q2 0 2 2v4M3 15v4q0 2 2 2h4M21 15v4q0 2-2 2h-4'+iconBox(8,8,8,8,1.5),
+ window:iconBox(2,4,20,16,2.5)+'M2 9h20M6 6.5h.1M9 6.5h.1',
+ file:'M3 5h7l2 3h9v12H3z',
+ clock:iconCircle(12,12,9)+'M12 7v5l4 2',
+ browse:iconBox(3,3,7,7)+iconBox(14,3,7,7)+iconBox(3,14,7,7)+iconBox(14,14,7,7),
+ layout:iconBox(2,4,20,16)+'M10 4v16M10 12h12',
+ rotate:'M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5 M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5',
+ star:'M12 2l3 6.4 7 .9-5.1 5 .9 7-5.8-3.2-6 3.2 1-7-5-5 7-.9z',
+ copy:iconBox(8,8,13,13,2.5)+'M15 5Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15',
+ trash:'M3 6h18 M9 6V4q0-1 1-1h4q1 0 1 1v2M6 6l1 13q0 2 2 2h6q2 0 2-2l1-13 M10 10v7 M14 10v7',
+ search:iconCircle(10.5,10.5,7.5)+'M16 16l5.5 5.5'
+}
+paths.edit=paths.editor
+paths.youtube=paths.video
+const iconTint={
+ home:iconBox(3,3,7,10)+iconBox(14,13,7,8),screen:'M3 17v-3l6-5 3 3 4-5 5 4v6Z',
+ video:'M10 9l5 3-5 3Z',presets:iconCircle(9.5,6,2.4)+iconCircle(8.5,18,2.4),
+ split:iconBox(18,4,4,16,1.5),focus:'M12 13.5V5.25a8.25 8.25 0 0 1 8.25 8.25Z',
+ music:iconCircle(6,17.5,3)+iconCircle(18,15,3),themes:'M3 17l5-6 5 5 3-3 5 5v2H3Z',
+ editor:'M5 15l10-10 4 4L9 19Z',hardware:iconBox(9,9,6,6,1),overlay:'M2 7l10-5 10 5-10 5z',
+ settings:iconCircle(12,12,3.4),region:iconBox(8,8,8,8),window:iconBox(2,4,20,5),clock:'M12 12V3a9 9 0 0 1 8 13Z'
+}
+function studioIcon(key){
+ const tint=iconTint[key]?'<path class="iconTint" d="'+iconTint[key]+'"/>':''
+ return '<svg aria-hidden="true" viewBox="0 0 24 24">'+tint+'<path d="'+paths[key]+'"/></svg>'
+}
+function icons(){document.querySelectorAll('[data-i]').forEach(b=>{b.insertAdjacentHTML('afterbegin',studioIcon(b.dataset.i));b.removeAttribute('data-i')})}
 let cfg=read('layout',{mode:1,x:50,y:50,zoom:100,fps:30,mouse:1,flip:0}),tab='screen',source='clock',q=read('queue',[]),index=-1,repeat=read('repeat','all'),shuffle=read('shuffle',false),muted=read('mute',true),to,drag,playing=null,pending=null
 if(!read('fps30v1',false)){cfg.fps=30;save('fps30v1',true)}
 function ratioLabel(){
  const lock=$('ratio').checked;save('lockRatio',lock);$('dragBtn').textContent=lock?'비율 드래그':'자유 드래그'
 }
 function note(s){$('note').textContent=$('toast').textContent=s;$('toast').hidden=false;clearTimeout(to);to=setTimeout(()=>$('toast').hidden=true,3800)}
-paths.video=paths.youtube
+
 let portrait=false,currentArea=null
 function turn(n){window.markManual?.();post('turn|'+n+'|'+(source=='screen'?'screen':'panel'))}
 function orientation(vertical){
@@ -26,7 +72,7 @@ function orientation(vertical){
  $('wide').classList.toggle('active',!vertical);$('tall').classList.toggle('active',vertical)
  if(tab=='region'||tab=='screen')show(tab,false)
 }
-paths.window='M3 4h18v16H3zM3 9h18M7 6.5h.1M10 6.5h.1'
+
 const tabs={screen:'확장 모니터',region:'영역 선택',window:'창 캡처',video:'영상',clock:'시계'}
 for(let k in tabs)$('tabs').innerHTML+='<button id="t'+k+'" data-i="'+k+'" onclick="show(\''+k+'\')">'+tabs[k]+'</button>'
 ;['전체 보기','꽉 채우기','가로 맞춤'].forEach((a,i)=>$('modes').innerHTML+='<button onclick="cfg.mode='+i+';editLayout()">'+a+'</button>')

@@ -400,7 +400,7 @@ function updateApps(slot){
 function description(screen){
  const sourceName=screen.mediaTitle||screen.window?.name||tabs[screen.source]||'화면'
  const theme=themes.find(t=>screen.theme&&t.id===screen.theme)?.name||screen.themeName||'원본 화면'
- return [sourceName,screen.facing[0]?'세로':'가로',theme,screen.hud.enabled?'오버레이 켜짐':'오버레이 꺼짐'].join(' · ')
+ return [sourceName,screen.facing[0]?'세로':'가로',theme,!screen.hud.enabled?'오버레이 꺼짐':screen.showOverTheme?'오버레이 · 테마 포함':'오버레이 · 테마 제외'].join(' · ')
 }
 function refreshStatus(){
  if(view!=='presets')return

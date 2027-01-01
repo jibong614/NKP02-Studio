@@ -1,5 +1,5 @@
 (()=>{
-const defaults=()=>({pin:'',more:["GPU FAN1","GPU FAN2","CPU FAN","SYS 1","GPU W","VRAM"],enabled:true,cpu:true,gpu:true,cTemp:true,gTemp:true,ram:true,fps:true,title:true,pos:1,x:5000,y:5000,scale:1,alpha:76})
+const defaults=()=>({pin:'',style:0,more:["GPU FAN1","GPU FAN2","CPU FAN","SYS 1","GPU W","VRAM"],enabled:true,cpu:true,gpu:true,cTemp:true,gTemp:true,ram:true,fps:true,title:true,pos:1,x:5000,y:5000,scale:1,alpha:76})
 const opt=Object.assign(defaults(),read('nkHud',{}))
 
 
@@ -129,15 +129,19 @@ function checks(){
 $('hFan').onclick=()=>{opt.more=['CPU FAN','SYS 1','GPU FAN1','GPU FAN2','VRM','HOTSPOT'];sendHud()}
 $('hPower').onclick=()=>{opt.more=['CPU W','GPU W','CPU CLK','GPU CLK','VCORE','GPU V'];sendHud()}
 $('hNone').onclick=()=>{opt.more=[];sendHud()}
+function readings(cpu='—',ram='—',fps='—',gpu='—',cTemp='—',gTemp='—'){
+ for(const [key,text] of Object.entries({cpu,ram,fps,gpu,cTemp,gTemp}))$('val'+key).textContent=text||'—'
+}
 function showIdle(){
  $('hName').textContent=opt.enabled?'측정 준비 중':'오버레이 꺼짐 · 테마와 하드웨어 화면은 필요한 값을 따로 측정합니다'
- $('hNow').textContent='CPU —　 RAM —　 FPS —'
- $('hTemps').textContent='GPU —　 CPU —　 GPU —'
+ readings()
+
  for(let {v} of fields.values())v.textContent='—'
  if(!opt.enabled||!opt.fps)$('hState').textContent='측정 꺼짐'
 }
 $('hReset').onclick=()=>{
  Object.assign(opt,defaults())
+ if(window.refreshHudScope){prefs.showOverTheme=false;persist();tick(true)}
  $('hTarget').value='0'
  fill()
  sendHud()
@@ -150,20 +154,30 @@ function sendHud(){
  save('nkHud',opt)
  const args=['hud',+opt.enabled,+opt.cpu,+opt.ram,+opt.fps,+opt.title,opt.pos,opt.scale,opt.alpha,
   $('hTarget').value||0,+opt.gpu,+opt.cTemp,+opt.gTemp,opt.pin||'',opt.more.join(',')]
- if(opt.pos===4)args.push(opt.x,opt.y)
+ if(opt.pos===4||opt.style)args.push(opt.x,opt.y)
+ if(opt.style)args.push(opt.style)
  post(args.join('|'))
  if(!opt.enabled)finishDrag()
  placeHandle()
  $('hudBox').classList.toggle('enabled',opt.enabled)
- if($('navoverlay'))$('navoverlay').classList.toggle('hudOn',opt.enabled)
+ window.refreshHudScope?.()
  $('hOpacity').textContent=opt.alpha+'%'
 }
+function styleButtons(){
+ for(let n=0;n<3;n++){
+  const b=$('hStyle'+n)
+  b.setAttribute('aria-pressed',String(n===opt.style))
+  b.onclick=()=>{opt.style=n;styleButtons();sendHud()}
+ }
+}
 function fill(){
- for(let k of ['enabled','cpu','ram','fps','title','gpu','cTemp','gTemp']){$('h'+k).checked=opt[k];$('h'+k).onchange=e=>{opt[k]=e.target.checked;sendHud()}}
+ styleButtons()
+ for(let k of ['cpu','ram','fps','title','gpu','cTemp','gTemp']){$('h'+k).checked=opt[k];$('h'+k).onchange=e=>{opt[k]=e.target.checked;sendHud()}}
  for(let k of ['pos','scale','alpha']){$('h'+k).value=opt[k];$('h'+k).oninput=e=>{opt[k]=Number(e.target.value);sendHud()}}
 }
 window.hudSnapshot=()=>structuredClone(opt)
 window.restoreHud=state=>{
+
  finishDrag()
  Object.assign(opt,defaults(),structuredClone(state))
  const target=$('hTarget')
@@ -175,10 +189,38 @@ window.restoreHud=state=>{
  fill()
  sendHud()
 }
-window.openOverlay=()=>{
- $('navoverlay').classList.toggle('hudOn',opt.enabled)
- post('apps')
+// Both pages control the same two persisted settings, including old presets.
+let lastScope='',lastStatus=''
+window.setHudScope=mode=>{
+ opt.enabled=mode!=='off'
+ prefs.showOverTheme=mode==='all'
+ persist()
+ sendHud()
+ tick(true)
 }
+window.syncHudScope=reason=>{
+ const mode=!opt.enabled?'off':prefs.showOverTheme?'all':'source'
+ const empty=!opt.more.length&&!['cpu','ram','fps','title','gpu','cTemp','gTemp'].some(k=>opt[k])
+ const state=!opt.enabled?'off':empty?'empty':reason||'visible'
+ const scope=$('hudScope')
+ if(lastScope===mode&&lastStatus===state)return
+ lastScope=mode
+ lastStatus=state
+ $('navoverlay').classList.toggle('hudOn',state==='visible')
+ scope.dataset.state=state
+ for(const b of scope.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+ const info={
+  off:'오버레이가 꺼져 있습니다. 테마 자체의 시계와 센서는 유지됩니다.',
+  empty:'표시할 항목을 하나 이상 선택하세요.',
+  black:'화면이 꺼져 있어 오버레이가 보이지 않습니다.',
+  focus:'집중 타이머가 끝나면 이전 표시 설정으로 돌아갑니다.',
+  idle:'휴식 화면에서는 오버레이가 잠시 숨겨집니다.',
+  theme:'현재 테마에서 숨김 · 테마 위에도 보려면 ‘테마 포함’을 선택하세요.',
+  visible:mode==='all'?'표시 중 · 테마와 원본 화면에 모두 표시합니다.':'표시 중 · 테마를 적용하면 자동으로 숨깁니다.'
+ }
+ $('hudStatus').textContent=info[state]
+}
+window.openOverlay=()=>post('apps')
 if(opt.pin){$('hTarget').add(new Option(opt.pin+' · 자동 연결','-1'));$('hTarget').value='-1'}
 $('hTarget').onchange=()=>{const sel=$('hTarget');opt.pin=sel.value==='0'?'':sel.selectedOptions[0].text.split(' · ')[0].trim();sendHud()}
 $('hList').onclick=()=>post('apps')
@@ -186,14 +228,14 @@ chrome.webview.addEventListener('message',e=>{
  const [cmd,a,b,c,d,pid,gpu,ct,gt]=e.data.split('|')
  if(cmd==='hudBounds'){receiveBounds(e.data.split('|'));return}
  if(!opt.enabled&&cmd!='apps')return
- if(cmd=='metrics'){$('hNow').textContent='CPU '+a+'　 RAM '+b+'　 FPS '+c;$('hName').textContent=d+(+pid?'  ·  PID '+pid:'')}
+ if(cmd=='metrics'){readings(a,b,c,gpu,ct,gt);$('hName').textContent=d+(+pid?'  ·  PID '+pid:'')}
   if(cmd=='extra'){
  const values=new Map(a.split(';').map(p=>p.split('=')))
  for(let k of values.keys())if(k&&!fields.has(k)&&!['GPU','CPU TEMP','GPU TEMP'].includes(k)){addField(section,k);checks()}
  for(let [k,{v}] of fields)v.textContent=values.get(k)||'—'
  }
  if(cmd=='meter')$('hState').textContent=b
- if(cmd=='metrics')$('hTemps').textContent='GPU '+gpu+'　 CPU '+ct+'　 GPU '+gt
+
  if(cmd=='apps'){
  let select=$('hTarget'),old=select.value,prev=select.selectedOptions[0]?.text
  select.replaceChildren(new Option('자동 · 현재 사용 중인 프로그램','0'))
@@ -206,7 +248,7 @@ window.addSensor=k=>{
  let id=({CPU:'cpu',GPU:'gpu',RAM:'ram',FPS:'fps','CPU TEMP':'cTemp','GPU TEMP':'gTemp'})[k]
  if(id)opt[id]=true
  else if(!opt.more.includes(k)){if(opt.more.length>=24)return note('추가 센서는 24개까지 선택할 수 있습니다.');opt.more.push(k)}
- opt.enabled=true;fill();sendHud();note(k+' 오버레이 표시를 켰습니다.')
+ opt.enabled=true;fill();sendHud();note(lastStatus==='theme'?'현재 테마에서 숨김 · 테마 위에도 보려면 ‘테마 포함’을 선택하세요.':k+' 오버레이 표시를 켰습니다.')
 }
 fill();sendHud()
 })()

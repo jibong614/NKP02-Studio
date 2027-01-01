@@ -1,10 +1,18 @@
 ﻿/* Shared colors, typography and controls */
 * { box-sizing:border-box }
+@font-face {
+ font-family:"Pretendard Variable";
+ src:url("./PretendardVariable.woff2") format("woff2");
+ font-weight:45 920;
+ font-style:normal;
+ font-display:swap;
+}
 :root {
+ --ui-font:"Pretendard Variable","Segoe UI","Malgun Gothic",sans-serif;
  --base:#0c111a; --side:#101722; --card:#151e2b; --line:#2b384a;
- --muted:#9daec3; --text:#edf3fc; --a:#6fffe0; --navWidth:174px;
+ --muted:#9daec3; --text:#edf3fc; --a:#78bdff; --accent-fill:#0067c0; --accent-ink:#fff; --navWidth:174px;
  --gap:16px; --gutter:24px; --head:72px;
- color-scheme:dark; font:14px "Segoe UI","Malgun Gothic",sans-serif;
+ color-scheme:dark; font:14px var(--ui-font);
 }
 body {margin:0;min-height:100vh;background:var(--base);color:var(--text);user-select:none}
 [hidden] {display:none!important}
@@ -13,6 +21,8 @@ h3 {font-size:16px;font-weight:650}
 b {font-weight:600}
 small,.dim {color:var(--muted);font-size:12px}
 .grow {flex:1;min-width:0}
+textarea,option {font-family:var(--ui-font)}
+.stats,output,#devicePort,.deviceInfo b,#playback,#hMore b {font-variant-numeric:tabular-nums}
 button,input,select {
  font:inherit;color:inherit;min-width:0;height:36px;padding:0 12px;
  border:1px solid var(--line);border-radius:8px;background:#1c2736;
@@ -25,19 +35,19 @@ button {
 button:hover:not(:disabled),select:hover {background:#253346;border-color:#52677f}
 button:disabled {opacity:.5;cursor:default}
 button.active,.tag {color:var(--a);background:color-mix(in srgb,var(--a) 11%,var(--card));border-color:color-mix(in srgb,var(--a) 33%,var(--line))}
-button.prime,button.prime:hover:not(:disabled) {color:#081b19;background:var(--a);border-color:transparent;font-weight:700}
+button.prime,button.prime:hover:not(:disabled) {color:var(--accent-ink);background:var(--accent-fill);border-color:transparent;font-weight:700}
 button.prime:hover:not(:disabled) {filter:brightness(1.08)}
 .stop {color:#ffb6ac;background:#3a242b;border-color:#673945}
 .bare {background:transparent;border-color:transparent;color:#b4c5da;padding:0 9px}
 .mini {height:32px;font-size:13px;padding:0 10px}
 input:not([type=checkbox],[type=range],[type=color]),select {background:#101722}
-input[type=range] {width:100%;flex:1;accent-color:var(--a);height:22px;padding:0;cursor:pointer}
-input[type=checkbox] {width:16px;height:16px;accent-color:var(--a);margin:0;flex:none}
+input[type=range] {width:100%;flex:1;accent-color:var(--accent-fill);height:22px;padding:0;cursor:pointer}
+input[type=checkbox] {width:16px;height:16px;accent-color:var(--accent-fill);margin:0;flex:none}
 input[type=number] {width:80px;padding:0 8px}
 input[type=color] {width:44px;padding:3px}
 input::placeholder {color:#8d9db3}
 button:focus-visible,input:focus-visible,select:focus-visible {outline:2px solid #91cbff;outline-offset:2px}
-output {min-width:42px;text-align:right;font:13px Consolas,monospace;color:var(--text)}
+output {min-width:42px;text-align:right;font:13px var(--ui-font);color:var(--text)}
 svg {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header,.row,nav,.foot,.group,.bar,.flow,.line,.cardHead,#panelBar,.deviceInfo,.themeLine,.deviceStatus {
  display:flex;align-items:center;gap:10px;
@@ -62,15 +72,19 @@ aside {
  display:flex;flex-direction:column;overflow:auto;
 }
 aside button {justify-content:flex-start;background:none;border:1px solid transparent;color:#b5c4d8;height:43px;flex-shrink:0;margin:2px 0;gap:12px}
-aside button.active {box-shadow:inset 3px 0 var(--a)}
-aside small {font:600 10px "Segoe UI";letter-spacing:1.6px;color:#8a9cb4;padding:23px 11px 9px}
-.brand {display:flex;align-items:center;gap:9px;height:var(--head);flex:none;padding-left:9px;border-bottom:1px solid var(--line)}
+aside button.active {box-shadow:inset 3px 0 var(--accent-fill)}
+aside small {font:600 10px var(--ui-font);letter-spacing:1.6px;color:#8a9cb4;padding:23px 11px 9px}
+.brand {display:flex;align-items:center;gap:8px;height:var(--head);flex:none;padding-left:6px;border-bottom:1px solid var(--line)}
 .brand h1 {white-space:nowrap;font-size:17px;letter-spacing:-.5px}
 .brand span {font-weight:400;color:var(--a)}
-.mark {display:flex;gap:2px;align-items:center;transform:skew(-14deg)}
-.mark i {background:var(--a);border-radius:3px;width:4px;height:16px}
-.mark i:nth-child(2) {height:27px}
-.mark i:last-child {height:20px}
+.mark {display:block;width:30px;height:30px;flex:none}
+svg .iconTint {fill:currentColor;stroke:none;opacity:.18}
+.active svg .iconTint,button:hover svg .iconTint {opacity:.35}
+aside button svg {width:20px;height:20px;stroke-width:1.85}
+aside button.active svg {stroke-width:2.1}
+
+
+
 main {margin-left:var(--navWidth);max-width:1580px;padding:0 var(--gutter) 24px}
 header {position:sticky;top:0;background:var(--base);height:var(--head);z-index:3;gap:8px}
 header button {font-size:13px}
@@ -83,7 +97,7 @@ main>section {padding:14px 17px 15px;background:#121b28}
 main>section .bar {gap:7px;margin-bottom:12px}
 #name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:46%;font-size:14px}
 .tag {font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;margin-right:4px;white-space:nowrap}
-.stats {color:#c4d2e4;font:13px Consolas,monospace;white-space:nowrap;margin-left:8px}
+.stats {color:#c4d2e4;font:13px var(--ui-font);white-space:nowrap;margin-left:8px}
 .turn {height:30px;font-size:12px;padding:0 11px}
 #screen {display:block;width:100%;aspect-ratio:1920/462;max-height:35vh;object-fit:contain;border-radius:7px;background:#060a0f}
 .video #screen {cursor:move;touch-action:none}
@@ -124,15 +138,15 @@ main>section .bar {gap:7px;margin-bottom:12px}
 #currentTheme {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .deviceStatus {background:#0f1723;border-radius:10px;height:72px;padding:0 15px;font-size:14px;gap:6px}
 #linkText {display:flex;align-items:center;gap:9px}
-#devicePort {font:600 14px Consolas;color:var(--a)}
+#devicePort {font:600 14px var(--ui-font);color:var(--a)}
 .deviceInfo {min-height:46px;color:var(--muted);gap:8px}
-.deviceInfo b {font:600 14px Consolas;color:var(--text);margin-left:5px}
+.deviceInfo b {font:600 14px var(--ui-font);color:var(--text);margin-left:5px}
 .sensors {grid-column:1/-1}
 .sensorStrip {grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
 .sensorStrip button {height:78px;align-items:stretch;justify-content:center;flex-direction:column;gap:5px;border:0;background:none;text-align:left;padding:0 17px}
 .sensorStrip button+button {border-left:1px solid var(--line);border-radius:0}
 .sensorStrip button:hover {background:#1c2a3a}
-.sensorStrip button b {font:600 23px "Segoe UI";font-variant-numeric:tabular-nums}
+.sensorStrip button b {font:600 23px var(--ui-font);font-variant-numeric:tabular-nums}
 .sensorStrip .meter {height:3px;border-radius:3px;background:#2c3b4d;overflow:hidden}
 .sensorStrip i {display:block;background:var(--a);height:100%;border-radius:3px;transition:width .2s}
 .sensorStrip .hot b {color:#ffb099}
@@ -150,7 +164,7 @@ nav button {flex:1;height:43px;font-weight:600;background:var(--card)}
 .diagram div {display:grid;place-items:center;border:2px solid #536177;width:135px;height:76px;color:#b2c5df;background:#1c2938;border-radius:6px;font-size:12px}
 .diagram div+div {width:178px;height:43px;border-color:var(--a);background:color-mix(in srgb,var(--a) 10%,var(--base));color:var(--a)}
 .portrait .diagram div+div {height:84px;width:24px;font-size:0}
-.portrait .diagram div+div:after {content:"2";font:13px system-ui}
+.portrait .diagram div+div:after {content:"2";font:13px var(--ui-font)}
 .waiting {background:#0f1722;padding:10px 13px;border-radius:9px;border-left:3px solid var(--a)}
 .waiting b {color:var(--a)}
 .group {gap:4px;padding:4px;background:#0e151f;border-radius:9px}
@@ -167,7 +181,7 @@ nav button {flex:1;height:43px;font-weight:600;background:var(--card)}
 #queue .selected button {color:inherit}
 .mediaTag {display:inline-block;font-size:11px;color:var(--muted);margin-right:8px;min-width:27px}
 .emptyQueue {display:grid;gap:7px;padding:20px;text-align:center;background:#111a26;border-radius:9px}
-#playback {font:13px Consolas;white-space:nowrap}
+#playback {font:13px var(--ui-font);white-space:nowrap}
 .transport button {padding:0 10px}
 .transport {gap:7px}
 
@@ -193,16 +207,29 @@ body[data-view=themes] #panelBar {margin-top:9px}
 .portrait #stage {width:auto;height:55vh;max-width:100%;margin:auto}
 #page select {max-width:200px}
 #page .chip {background:#172233;border-color:var(--line);padding:8px 12px;font-size:13px}
-#page .big {font:600 25px "Segoe UI";letter-spacing:-.5px;color:var(--a)}
+#page .big {font:600 25px var(--ui-font);letter-spacing:-.5px;color:var(--a)}
 #graphs .line {margin:0 0 10px}
 #graphs canvas {background:#0e1722;margin-bottom:9px}
 #graphs .tile:hover {border-color:var(--a)}
 #pc .line {margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
 #pc .line:last-child {border:0}
-#page .log {white-space:pre-wrap;overflow:auto;max-height:150px;color:#b1c5de;font:13px/1.8 Consolas}
+#page .log {white-space:pre-wrap;overflow:auto;max-height:150px;color:#b1c5de;font:13px/1.8 var(--ui-font)}
 #page .line span {overflow-wrap:anywhere;max-width:75%;text-align:right}
-#page .swatch {height:33px;width:33px;border-radius:50%;border:3px solid #334058}
-#page .swatch.active {border-color:white;outline:2px solid #8196b2;outline-offset:2px}
+#skins {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#page .swatch {height:42px;padding:0;background:var(--base)}
+#page .swatch:hover {border-color:var(--muted)}
+#page .swatch[aria-pressed=true],#customSkin[aria-pressed=true] {color:var(--a);border-color:var(--a);background:color-mix(in srgb,var(--accent-fill) 15%,var(--base))}
+.swatch i {display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff30}
+.swatch[aria-pressed=true] i:after {content:"";width:10px;height:5px;border:solid var(--accent-ink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.accentEditor {display:flex;align-items:center;gap:9px;margin:10px 0}
+#skinPicker {width:54px;padding:3px;cursor:pointer}
+#skinPicker::-webkit-color-swatch-wrapper {padding:1px}
+#skinPicker::-webkit-color-swatch {border:1px solid #ffffff40;border-radius:5px}
+.accentEditor label {margin-left:auto;color:var(--muted);font-size:12px}
+#skinHex {width:108px;font:14px Consolas,monospace;text-transform:uppercase}
+#skinHex[aria-invalid=true] {border-color:#ff998a}
+#skinError {color:#ffad9f}
+@media(max-width:1050px){.swatch i{width:21px;height:21px}.accentEditor{gap:6px}}
 #page .card>h3 {margin-bottom:15px}
 #page .card>.line {min-height:36px}
 #page .v {border-left:2px solid var(--a);padding-left:12px}
@@ -228,15 +255,15 @@ body[data-view=overlay] #hudBox :is(button,input,select) {scroll-margin-top:8px}
 #hudBox .cardHead h3 {margin-right:auto}
 #hudBox .row {margin-top:12px}
 #hudBox .row label {flex:none}
-#hudBox .hudToggle {color:var(--muted)}
-#hudBox.enabled .hudToggle {color:var(--a)}
-#hintHud {background:#0e1722;border-radius:10px;padding:12px 14px;font-variant-numeric:tabular-nums}
-#hName {margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hNow,#hTemps {font:600 15px Consolas;color:var(--a)}
-#hTemps {margin-top:5px;color:#ffc785}
-.hudFields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.hudFields label {min-height:31px;white-space:nowrap}
-.hudLayout .fpsHeading {margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+
+
+
+
+
+
+
+
+
 .hudLayout #hState {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hudSensors {grid-column:1/-1}
 #hMore {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
@@ -244,15 +271,15 @@ body[data-view=overlay] #hudBox :is(button,input,select) {scroll-margin-top:8px}
 #hMore h4 {font-size:13px;color:var(--muted);margin:4px 0 9px}
 #hMore label {background:#1d2938;min-height:37px;border:1px solid transparent;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer}
 #hMore label:has(:checked) {background:color-mix(in srgb,var(--a) 10%,var(--base));border-color:color-mix(in srgb,var(--a) 34%,var(--line));color:var(--a)}
-#hMore b {margin-left:auto;font:12px Consolas;color:var(--text)}
+#hMore b {margin-left:auto;font:12px var(--ui-font);color:var(--text)}
 #hMore label:has(:disabled) {opacity:.55}
 #hudBox #hOpacity {min-width:40px;text-align:right}
 @media(max-width:1080px) {
  #hudBox .card {padding:13px}
  #hudBox .cardHead {gap:6px}
  #hudBox select {padding:0 8px;font-size:13px}
- .hudFields {gap:6px}
- .hudFields label {font-size:12px;gap:5px}
+
+
  #hMore {gap:16px 12px}
  #hMore label {padding:7px 6px;gap:5px;font-size:12px}
  #hMore b {font-size:11px}
@@ -263,15 +290,15 @@ body[data-view=overlay] #hudBox :is(button,input,select) {scroll-margin-top:8px}
  #navoverlay {position:relative}
 }
 @media(max-width:740px) {
- .hudFields {grid-template-columns:repeat(2,minmax(0,1fr))}
+
  #hudBox .cardHead {flex-wrap:wrap}
 }
 @media(max-height:800px) {
  #hudBox .row {margin-top:8px}
  #hudBox .cardHead {margin-bottom:7px}
- #hintHud {padding:9px 12px}
- .hudFields {margin-top:8px;row-gap:3px}
- .hudLayout .fpsHeading {margin-top:10px;padding-top:8px}
+
+
+
 }
 
 /* Compact desktop windows */
@@ -406,7 +433,7 @@ body[data-view=home] .deviceInfo {min-height:43px}
 .profileCard {padding:15px;display:flex;flex-direction:column;gap:9px}
 .profileCard.active {border-color:var(--a)}
 .profileCard .cardHead {margin:0;min-height:20px}
-.profileCard .cardHead small {font:12px "Segoe UI",sans-serif;letter-spacing:.2px}
+.profileCard .cardHead small {font:12px var(--ui-font);letter-spacing:.2px}
 .profileCard .cardHead b {color:var(--a)}
 .profileCard input {width:100%;font-size:13px}
 .profileSummary {overflow-wrap:anywhere;margin:0;min-height:42px;flex:1}
@@ -439,7 +466,7 @@ body[data-view=presets] .foot {display:none}
 #page .warningCard label {white-space:nowrap}
 @media(max-height:740px){aside button{height:37px;margin:1px 0}aside small{padding:12px 10px 6px}}
 .focusStatus {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-#focusClock {font:600 55px "Segoe UI";font-variant-numeric:tabular-nums;color:var(--a)}
+#focusClock {font:600 55px var(--ui-font);font-variant-numeric:tabular-nums;color:var(--a)}
 .musicInfo {display:flex;align-items:center;gap:18px;margin:18px 0;min-height:100px}
 #musicCover {width:100px;height:100px;border-radius:10px;object-fit:cover}
 #musicTitle {display:block;font-size:20px;overflow-wrap:anywhere}
@@ -514,7 +541,9 @@ body[data-view=themes] #page {display:flex;flex-direction:column;flex:1;min-heig
 .themeSearchBar,.themeOptions,.layoutScroll>label {margin-top:12px;gap:12px;font-size:13px;flex:none}
 .layoutScroll {overflow-y:auto}
 .layoutScroll>label {margin-bottom:12px}
-.searchField {position:relative;flex:0 1 32%}
+.searchField {position:relative;flex:1 1 150px;max-width:32%}
+.themeSearchBar label {white-space:nowrap}
+.themeSearchBar .grow {display:none}
 .searchField svg {position:absolute;left:11px;top:9px;color:var(--muted);pointer-events:none}
 #themeSearch {width:100%;padding-left:36px}
 .favorite[aria-pressed=true] {color:#ffcf63}
@@ -554,7 +583,8 @@ body[data-view=themes] #page {display:flex;flex-direction:column;flex:1;min-heig
  .themeOptions {padding:3px 8px}
 }
 @media(max-width:1100px){
- .searchField {flex:1 1 145px}
+ .searchField {flex:1 1 120px}
+ .themeSearchBar label {font-size:12px;gap:4px}
  .themeSearchBar .grow {display:none}
  .themeSearchBar .mini {padding:0 6px;font-size:12px}
 }
@@ -573,6 +603,62 @@ body[data-view=themes] #page {display:flex;flex-direction:column;flex:1;min-heig
 #updateNotice b,#updateSettings b {font-size:15px;color:var(--a)}
 #updateNotice p,#updateSettings p {font-size:13px;line-height:1.6;margin:8px 0;color:#c4d2e4}
 #updateNotice .flow {justify-content:flex-end;margin-top:14px}
-#updateNotice progress,#updateSettings progress {width:100%;height:8px;accent-color:var(--a)}
+#updateNotice progress,#updateSettings progress {width:100%;height:8px;accent-color:var(--accent-fill)}
 #updateSettings {padding:14px 0;margin:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #updateSettings .updateAction {margin-top:4px}
+
+.themeNav .motionOption {display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;margin-right:8px}
+.themePreview {position:relative}
+.motionBadge {
+ position:absolute;right:6px;bottom:5px;padding:2px 6px;border-radius:5px;
+ background:#05121ae0;color:#a1ffe8;border:1px solid #86ffe757;
+ font:700 10px/14px var(--ui-font);letter-spacing:.65px;
+}
+@media(max-width:1100px){
+ .themeNav .motionOption {margin-right:0;font-size:12px;gap:4px}
+ .themeNav .mini {padding:0 7px;font-size:12px}
+}
+
+#page .familyFilter button {display:inline-flex;align-items:center;gap:5px;padding:0 9px;white-space:nowrap}
+#page .familyFilter button small {font-size:11px;color:inherit;opacity:.78;font-variant-numeric:tabular-nums}
+#page .familyFilter button:disabled {opacity:.42;cursor:default}
+#page .familyFilter[hidden] {display:none}
+
+/* Overlay editor */
+#hudBox .hudFields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#hudBox .hudFields label {display:grid;grid-template-columns:1fr auto;gap:4px;background:var(--base);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted);font-size:12px;cursor:pointer}
+#hudBox .hudFields input {grid-column:2;grid-row:1;width:14px;height:14px;accent-color:var(--tone)}
+.hudFields b {font:650 22px/1.15 var(--ui-font);font-variant-numeric:tabular-nums;grid-column:1/-1}
+#hudBox .hudFields label:has(:checked) {color:var(--tone);background:color-mix(in srgb,var(--tone) 7%,#0d1421);border-color:color-mix(in srgb,var(--tone) 26%,#192337)}
+.hudFields label:has(:checked) b {color:var(--text)}
+.hudFields label:hover {filter:brightness(1.2)}
+#hudBox .hudApp {justify-content:space-between}
+#hName {margin:0;text-align:right}
+#hudBox .fpsHeading {margin-top:13px;border-top:1px solid var(--line);padding-top:12px}
+#hudBox select {min-width:0}
+#hTarget {width:0}
+#hudBox .hudStyles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hudStyles button {display:flex;flex-direction:column;height:102px;gap:10px;padding:6px 4px;font-size:12px;background:#101827;border:1px solid var(--line)}
+.hudStyles button[aria-pressed=true] {border-color:var(--a);color:var(--a);background:color-mix(in srgb,var(--a) 9%,#0c1722)}
+.hudStyles span {display:flex;align-items:center;justify-content:center;gap:3px;height:53px;width:100%;border-radius:7px;background:linear-gradient(135deg,#203d53,#414273 57%,#aa6669)}
+#hStyle1 span {background:linear-gradient(145deg,#203556,#306973,#a98865)}
+#hStyle2 span {background:linear-gradient(145deg,#6e5687,#554975,#29538d)}
+.hudStyles i {background:#071423df;color:#58edd2;padding:4px;font:700 9px var(--ui-font);white-space:nowrap}
+.hudStyles i+i {color:#72bfff}
+.hudStyles b {color:white}
+#hStyle0 i {border-radius:5px;min-width:36px;text-align:left}
+#hStyle0 b {display:block;font-size:12px;border-bottom:2px solid #58edd2}
+#hStyle0 i+i b {border-color:#72bfff}
+#hStyle1 span {gap:0}
+#hStyle2 i {border-radius:20px}
+@media(max-width:1150px){.hudStyles i{font-size:8px;padding:3px}#hudBox .hudFields label{padding:8px}}
+
+#hudScope {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:13px 18px}
+.layoutScroll #hudScope {margin:10px 0}
+#hudStatus {display:block;margin-top:4px}
+#hudScope[data-state=visible] small {color:var(--a)}
+#hudScope:is([data-state=theme],[data-state=empty]) small {color:#ffca87}
+#hudScope [role=group] {display:flex;gap:3px;padding:4px;border-radius:11px;background:var(--base)}
+#hudScope button {border:0;background:transparent;color:var(--muted);height:32px;padding:0 15px;font-size:13px}
+#hudScope button:hover {background:var(--line);color:var(--text)}
+#hudScope button[aria-pressed=true] {background:var(--accent-fill);color:var(--accent-ink)}

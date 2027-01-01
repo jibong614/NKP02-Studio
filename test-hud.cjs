@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const controls={},create=()=>({append(){},add(){},classList:{toggle(k,v){this.active=v},contains(){return this.active}}})
+const controls={},create=()=>({setAttribute(){},append(){},add(){},classList:{toggle(k,v){this.active=v},contains(){return this.active}}})
 global.window=global;global.document={createElement:create};global.$=k=>controls[k]??=create()
 let saved,posted,receive
 global.Option=class{};global.chrome={webview:{addEventListener(k,cb){receive=cb}}}
@@ -13,10 +13,19 @@ assert.equal(posted,'hud|1|1|1|1|1|1|1|76|0|1|1|1||GPU FAN1,GPU FAN2,CPU FAN,SYS
 assert.equal(saved.pin,'');assert.equal($('hOpacity').textContent,'76%')
 assert.equal($('hCount').textContent,'6 / 24')
 receive({data:'metrics|15%|41%|60|app|999|5%|47°C|40°C'})
-assert.match($('hNow').textContent,/FPS 60/)
-$('henabled').onchange({target:{checked:false}})
+assert.equal($('valfps').textContent,'60')
+assert.equal($('valgTemp').textContent,'40°C')
+$('hStyle2').onclick()
+assert.equal(saved.style,2)
+assert.match(posted,/\|5000\|5000\|2$/)
+global.prefs={};global.persist=()=>{};global.tick=()=>{}
+setHudScope('all')
+assert.ok(saved.enabled&&prefs.showOverTheme)
+setHudScope('source')
+assert.ok(saved.enabled&&!prefs.showOverTheme)
+setHudScope('off')
 receive({data:'metrics|15%|41%|60|app|999|5%|47°C|40°C'})
-assert.doesNotMatch($('hNow').textContent,/60/)
+assert.equal($('valfps').textContent,'—')
 assert.equal(saved.enabled,false);assert.equal(saved.more.length,6)
 // The preview has padding above and below the landscape frame.
 $('hReset').onclick()

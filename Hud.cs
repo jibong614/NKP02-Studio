@@ -41,6 +41,7 @@ class Hud:IDisposable{
  readonly Stopwatch clock=Stopwatch.StartNew();
  long next,received,updated;
  int target,previous,pinned,position,size=1,opacity=76;
+ int style;
  int customX=5000,customY=5000;
  public void MoveTo(int x,int y){
      position=4;
@@ -56,6 +57,7 @@ class Hud:IDisposable{
  public void Configure(string[] a){
  enabled=a[1]=="1";cpu=a[2]=="1";ram=a[3]=="1";fps=a[4]=="1";title=a[5]=="1";
  position=int.Parse(a[6]);size=int.Parse(a[7]);opacity=int.Parse(a[8]);
+ style=a.Length>17&&a[17]=="1"?1:a.Length>17&&a[17]=="2"?2:0;
  if(position==4&&a.Length>=17)MoveTo(int.Parse(a[15]),int.Parse(a[16]));
  gpu=a[10]=="1";cTemp=a[11]=="1";gTemp=a[12]=="1";int pin=int.Parse(a[9]);
  if(pin!=pinned){pinned=pin;pinnedName=pin==0?"":pin<0&&a.Length>13?a[13]:Name(pin);target=-1;}
@@ -139,6 +141,7 @@ class Hud:IDisposable{
  int travelY=Math.Max(0,space.Height-strip.Height);
  int x=position==4?(travelX*customX+5000)/10000:position%2==0?16:travelX-16;
  int y=position==4?(travelY*customY+5000)/10000:position<2?16:travelY-16;
+ x=Math.Max(0,Math.Min(x,travelX));y=Math.Max(0,Math.Min(y,travelY));
  using(var g=Graphics.FromImage(frame))g.DrawImageUnscaled(strip,x,y);
  return new Rectangle(x,y,strip.Width,strip.Height);
  }
@@ -156,32 +159,101 @@ class Hud:IDisposable{
  string value;
  if(sensors.extra.TryGetValue(key,out value))list.Add(new[]{key,value});
  else list.Add(new[]{key,"—"});}
- int cols=tall?1:Math.Min(Math.Max(1,list.Count),Math.Min(6,Math.Max(1,(space.Width-32)/230)));
+ // Keep a stable footprint when values and units change.
+ int cols=tall?1:Math.Min(Math.Max(1,list.Count),Math.Min(6,Math.Max(1,(space.Width-32)/(style==0?154:209))));
  int rows=(list.Count+cols-1)/cols;
- scale=Math.Min(scale,Math.Min((space.Width-40f)/(cols*(tall?320:268)),(space.Height-40f)/(rows*63+55)));
- int row=(int)(63*scale),col=(int)((tall?320:268)*scale),pad=(int)(14*scale);
- int width=col*cols;
- int top=title?(int)(43*scale):0;
- int height=top+rows*row+10;
- var b=new Bitmap(width,height);
+ bool cards=style==0,pills=style==2;
+ int col=tall?(cards?206:264):cards?164:215,row=cards?89:pills?60:49;
+ int top=title?39:0;
+ int width=col*cols+8,height=top+rows*row+8;
+ scale=Math.Max(.001f,Math.Min(scale,Math.Min(Math.Max(1,space.Width-32)/(float)width,Math.Max(1,space.Height-32)/(float)height)));
+ var b=new Bitmap(Math.Max(1,(int)Math.Ceiling(width*scale)),Math.Max(1,(int)Math.Ceiling(height*scale)));
+ int alpha=Math.Max(0,Math.Min(255,opacity*255/100));
  using(var g=Graphics.FromImage(b))
- using(var bg=new SolidBrush(Color.FromArgb(Math.Max(0,Math.Min(255,opacity*255/100)),8,14,23)))
- using(var accent=new SolidBrush(Color.FromArgb(148,255,196)))
- using(var heat=new SolidBrush(Color.FromArgb(255,200,125)))
- using(var f=new Font("Segoe UI",21*scale,FontStyle.Bold,GraphicsUnit.Pixel))
- using(var num=new Font("Segoe UI",32*scale,FontStyle.Bold,GraphicsUnit.Pixel))
- using(var small=new Font("Segoe UI",24*scale,FontStyle.Bold,GraphicsUnit.Pixel))
- using(var fmt=new StringFormat{LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap})
- using(var path=new GraphicsPath()){
- g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
- int r=Math.Min(24,Math.Min(width,height)/2);path.AddArc(0,0,r,r,180,90);path.AddArc(width-r,0,r,r,270,90);path.AddArc(width-r,height-r,r,r,0,90);path.AddArc(0,height-r,r,r,90,90);path.CloseFigure();g.FillPath(bg,path);
- if(title)g.DrawString(name,f,Brushes.White,new RectangleF(pad,5,width-2*pad,top),fmt);
- for(int i=0;i<list.Count;i++){
- int x=i%cols*col,y=top+5+i/cols*row,w=col;
- fmt.Alignment=StringAlignment.Near;g.DrawString(list[i][0],f,list[i].Length==3||list[i][1].Contains("°")?heat:accent,new RectangleF(x+pad,y,w,row),fmt);
- fmt.Alignment=StringAlignment.Far;g.DrawString(list[i][1],list[i][1].Length>6?small:num,Brushes.White,new RectangleF(x+pad,y,w-2*pad,row),fmt);
- }}
- return b;}
+ using(var label=new Font("Segoe UI",cards?17:18,FontStyle.Bold,GraphicsUnit.Pixel))
+ using(var value=new Font("Segoe UI",cards?34:26,FontStyle.Bold,GraphicsUnit.Pixel))
+ using(var unit=new Font("Segoe UI",cards?18:15,FontStyle.Regular,GraphicsUnit.Pixel))
+ using(var app=new Font("Segoe UI",19,FontStyle.Bold,GraphicsUnit.Pixel))
+ using(var muted=new SolidBrush(Color.FromArgb(211,223,241)))
+ using(var track=new SolidBrush(Color.FromArgb(65,180,208,239)))
+ using(var border=new Pen(Color.FromArgb(alpha/4,166,209,247),1))
+ using(var bg=new SolidBrush(Color.FromArgb(alpha,9,16,31)))
+ using(var fmt=new StringFormat(StringFormat.GenericTypographic){LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap}){
+  g.ScaleTransform(scale,scale);
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+  if(!pills)Panel(g,bg,border,1,1,width-2,height-2,cards?18:12);
+  if(title){
+   int appWidth=pills?Math.Min(width-12,Math.Max(126,52+(int)g.MeasureString(name,app,1000,fmt).Width)):width-12;
+   if(pills)Panel(g,bg,border,6,3,appWidth,35,17);
+   g.FillEllipse(Brushes.Turquoise,20,18,8,8);
+   g.DrawString(name,app,muted,new RectangleF(38,1,appWidth-42,top),fmt);
+   if(rows>0&&!pills)g.DrawLine(border,18,top,width-18,top);
+  }
+  for(int i=0;i<list.Count;i++){
+   int x=i%cols*col+4,y=top+4+i/cols*row;
+   string key=list[i][0],text=list[i][1]??"—";
+   bool heat=list[i].Length==3||text.Contains("°");
+   if(list[i].Length==3)key+=" TEMP";
+   Color color=heat?Color.FromArgb(255,187,115):key=="FPS"?Color.FromArgb(187,244,119):
+    key.StartsWith("GPU")?Color.FromArgb(114,191,255):key.Contains("RAM")?Color.FromArgb(206,168,255):Color.FromArgb(88,237,210);
+   using(var accent=new SolidBrush(color)){
+    if(pills)Panel(g,bg,border,x+3,y+4,col-6,row-8,25);
+    else{
+     if(i%cols!=0)g.DrawLine(border,x,y+10,x,y+row-10);
+     if(i>=cols)g.DrawLine(border,x+10,y,x+col-10,y);
+    }
+    int pad=pills?17:13;
+    fmt.Alignment=StringAlignment.Near;
+    if(cards){
+     g.FillRectangle(accent,x+pad,y+10,4,15);
+     g.DrawString(key,label,accent,new RectangleF(x+pad+10,y+3,col-pad*2-10,28),fmt);
+     double percent;
+     if(text.EndsWith("%")&&double.TryParse(text.TrimEnd('%'),out percent)){
+      int span=col-2*pad;
+      g.FillRectangle(track,x+pad,y+row-12,span,4);
+      g.FillRectangle(accent,x+pad,y+row-12,(float)(span*Math.Min(100,Math.Max(0,percent))/100),4);
+     }
+    }else{
+     int lw=(int)Math.Min(92,g.MeasureString(key,label,500,fmt).Width+5);
+     FitText(g,key,label,accent,new RectangleF(x+pad,y,lw,row),fmt);
+     fmt.Alignment=StringAlignment.Far;
+     DrawValue(g,text,value,unit,muted,new RectangleF(x+pad+lw+5,y,col-2*pad-lw-5,row),fmt);
+    }
+    if(cards)DrawValue(g,text,value,unit,muted,new RectangleF(x+pad,y+26,col-pad*2,47),fmt);
+   }
+  }
+ }
+ return b;
+ }
+ static void DrawValue(Graphics g,string text,Font font,Font unit,Brush muted,RectangleF area,StringFormat fmt){
+  int split=text.LastIndexOf(' ');
+  if(split<=0||split==text.Length-1){
+   FitText(g,text,font,text=="—"?muted:Brushes.White,area,fmt);
+   return;
+  }
+  string number=text.Substring(0,split),suffix=text.Substring(split+1);
+  float suffixWidth=Math.Min(area.Width*.42f,g.MeasureString(suffix,unit,500,fmt).Width+2);
+  float span=area.Width-suffixWidth-4;
+  float numberWidth=Math.Min(span,g.MeasureString(number,font,500,fmt).Width+2);
+  float left=fmt.Alignment==StringAlignment.Far?area.Right-suffixWidth-4-numberWidth:area.Left;
+  FitText(g,number,font,Brushes.White,new RectangleF(left,area.Y,numberWidth,area.Height),fmt);
+  FitText(g,suffix,unit,muted,new RectangleF(left+numberWidth+4,area.Y+2,suffixWidth,area.Height),fmt);
+ }
+ static void FitText(Graphics g,string text,Font font,Brush brush,RectangleF area,StringFormat fmt){
+  float measured=g.MeasureString(text,font,1000,fmt).Width;
+  if(measured<=area.Width)g.DrawString(text,font,brush,area,fmt);
+  else using(var smaller=new Font(font.FontFamily,Math.Max(12,font.Size*area.Width/measured),font.Style,GraphicsUnit.Pixel))
+   g.DrawString(text,smaller,brush,area,fmt);
+ }
+ static void Panel(Graphics g,Brush brush,Pen border,int x,int y,int w,int h,int radius){
+  int d=Math.Min(2*radius,Math.Min(w,h));
+  using(var path=new GraphicsPath()){
+   path.AddArc(x,y,d,d,180,90);path.AddArc(x+w-d,y,d,d,270,90);
+   path.AddArc(x+w-d,y+h-d,d,d,0,90);path.AddArc(x,y+h-d,d,d,90,90);
+   path.CloseFigure();g.FillPath(brush,path);g.DrawPath(border,path);
+  }
+ }
  public void Dispose(){sensors.Dispose();Stop();if(strip!=null)strip.Dispose();}
 }
 

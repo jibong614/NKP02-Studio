@@ -422,6 +422,77 @@ function softenEdge(fill,original,tall,left,x,y,scale,overlap){
  fill.drawImage(patch,left&&!tall?overlap*.25:width-patch.width-(tall?0:overlap*.25),tall?height-patch.height:0)
 }
 
+// Align the distant shoreline and the near rocks separately in the two photographs.
+function catCoast(ctx,original,extension,tall){
+ const {width:w,height:h}=ctx.canvas
+ if(tall){
+  const scale=w/(original.width*.96)
+  const y=h-original.height*scale
+  ctx.drawImage(original,-w*.02/.96,y,w/.96,h-y)
+  const fade=ctx.createLinearGradient(0,0,0,y+170)
+  fade.addColorStop(0,'#302e32')
+  fade.addColorStop(.6,'#a3765b')
+  fade.addColorStop(.84,'#edc79d')
+  fade.addColorStop(.89,'#f4e5d4')
+  fade.addColorStop(1,'#f4e5d400')
+  ctx.fillStyle=fade
+  ctx.fillRect(0,0,w,y+170)
+  return
+ }
+ const crop=.61*original.height
+ const top=.56*original.height-crop*.5
+ const pw=original.width*h/crop
+ const start=Math.round(pw*.7)
+ ctx.drawImage(original,0,top,original.width,crop,0,0,pw,h)
+ const canvas=document.createElement('canvas')
+ canvas.width=w-start
+ canvas.height=h
+ const fill=canvas.getContext('2d')
+ const sw=extension.width,sh=extension.height
+ const shore=Math.round(h*.088),rocks=Math.round(h*.61)
+ function band(from,to,dy,dh){
+  fill.drawImage(extension,0,from*sh,sw,(to-from)*sh,0,dy,canvas.width,dh)
+ }
+ band(.13,.24,0,shore)
+ band(.24,.58,shore,rocks-shore)
+ band(.58,1,rocks,h-rocks)
+ // Match the light in each row, keeping the fine texture on both sides of the seam.
+ const overlap=Math.floor(pw-start)
+ const photo=ctx.getImageData(start,0,overlap,h).data
+ const image=fill.getImageData(0,0,canvas.width,h)
+ const data=image.data
+ const offsets=new Float32Array(h*3)
+ for(let y=0;y<h;y++){
+  for(let x=0;x<overlap;x+=3){
+   const a=(y*overlap+x)*4,b=(y*canvas.width+x)*4
+   for(let c=0;c<3;c++)offsets[y*3+c]+=(photo[a+c]-data[b+c])/Math.ceil(overlap/3)
+  }
+ }
+ for(let y=0;y<h;y++){
+  const correction=[0,0,0]
+  const lo=Math.max(0,y-11),hi=Math.min(h-1,y+11)
+  for(let row=lo;row<=hi;row++){
+   for(let c=0;c<3;c++)correction[c]+=offsets[row*3+c]/(hi-lo+1)
+  }
+  for(let x=0;x<canvas.width;x++){
+   const i=(y*canvas.width+x)*4
+   const mix=Math.min(1,x/overlap)
+   const weight=Math.max(0,1-x/(overlap*2.6))*Math.min(1,Math.max(.18,(rocks+12-y)/44))
+   for(let c=0;c<3;c++)data[i+c]+=clamp(correction[c],-49,49)*weight
+   data[i+3]=255*mix*mix*(3-2*mix)
+  }
+ }
+ fill.putImageData(image,0,0)
+ ctx.drawImage(canvas,start,0)
+ const shade=ctx.createLinearGradient(0,0,w,0)
+ shade.addColorStop(0,'#060e1700')
+ shade.addColorStop(.24,'#060e1700')
+ shade.addColorStop(.62,'#060e1766')
+ shade.addColorStop(1,'#060e17b3')
+ ctx.fillStyle=shade
+ ctx.fillRect(0,0,w,h)
+}
+
 // Blend the entire original frame into the extension only along its outer margin.
 const animalFrames=new Map(),animalPreviews=new Map()
 function animalBackground(g,photo,tall,plain){
@@ -457,9 +528,10 @@ function animalBackground(g,photo,tall,plain){
   const edge=tall?y+fade:left?pw-overlap:x+overlap
   ctx.fillStyle=base
   ctx.fillRect(0,0,w,h)
-  ctx.drawImage(original,x,y,pw,ph)
-  // Keep the natural black of the tiger photograph through the same fade.
-  {
+  if(scene==='cat7')catCoast(ctx,original,extension,tall)
+  else{
+   ctx.drawImage(original,x,y,pw,ph)
+   // Keep the natural black of the tiger photograph through the same fade.
    const area=document.createElement('canvas')
    area.width=tall?w:Math.ceil(left?w-edge:edge)
    area.height=tall?Math.ceil(edge):h
@@ -895,26 +967,119 @@ const panoramaSeries=Object.entries(panoramaGroups).flatMap(([group,items])=>
 )
 const moodPhotos=[...panoramaSeries,...collectionSeries,...moodSeries,...seasonSeries,...occasionSeries,...cuteSeries,...storybookSeries]
 const moodScenes=new Set(moodPhotos.map(item=>item.scene))
-const photos=Object.fromEntries([...photoSeries,...animalSeries,...animalPhotos,...moodPhotos].map(item=>[item.scene,item]))
+const liveSeries=[
+ {scene:'nightExpress',name:'달빛 횡단열차',group:'voyage',accent:'#ffbf93'},
+ {scene:'windHills',name:'노을빛 바람 언덕',group:'climate',accent:'#ffd78b'},
+ {scene:'winterLodge',name:'눈꽃 산장',group:'winter',accent:'#98ebff'},
+ {scene:'saturnRise',name:'고리 행성의 새벽',group:'orbit',accent:'#eab6ff'}
+]
+const firstPixelSeries=[
+ {scene:'pixelCastle',name:'바람의 성채',group:'pixel',accent:'#ffd88a'},
+ {scene:'pixelDrive',name:'미드나이트 드라이브',group:'pixel',accent:'#64eeff'},
+ {scene:'pixelCamp',name:'고양이의 겨울 캠프',group:'pixel',accent:'#ffac6b'}
+]
+const adventurePixels=[
+ {scene:'pixelAirship',name:'하늘섬 비행선',group:'pixel',accent:'#ffdc79'},
+ {scene:'pixelLagoon',name:'산호초 탐사대',group:'pixel',accent:'#7cffff'},
+ {scene:'pixelPotion',name:'달빛 물약 상점',group:'pixel',accent:'#cbafff'}
+]
+const arcadePixels=[
+ {scene:'pixelPond',name:'개구리의 낚시터',group:'pixel',accent:'#bcf572'},
+ {scene:'pixelMine',name:'수정 광산 대질주',group:'pixel',accent:'#ffc569'},
+ {scene:'pixelPatrol',name:'은하 순찰대',group:'pixel',accent:'#70edff'}
+]
+const questPixels=[
+ {scene:'pixelBamboo',name:'대나무 숲의 닌자',group:'pixel',accent:'#91ffcf'},
+ {scene:'pixelBun',name:'토끼의 빵 공방',group:'pixel',accent:'#ffce87'},
+ {scene:'pixelSail',name:'보물섬 항해일지',group:'pixel',accent:'#ffe386'}
+]
+const finePixelsFirst=[
+ {scene:'pixelShrine',name:'벚꽃 신사의 여우',group:'pixel',accent:'#ffb1ba'},
+ {scene:'pixelForge',name:'불꽃 대장간',group:'pixel',accent:'#ffbc63'},
+ {scene:'pixelPilot',name:'노을 우편 비행사',group:'pixel',accent:'#ffdd8a'}
+]
+const finePixelsSecond=[
+ {scene:'pixelDragon',name:'보물 동굴의 아기 용',group:'pixel',accent:'#ffca64'},
+ {scene:'pixelBath',name:'카피바라 유자 온천',group:'pixel',accent:'#a7f2fc'},
+ {scene:'pixelClaw',name:'네온 인형뽑기',group:'pixel',accent:'#ff99d6'}
+]
+const finePixels=[...finePixelsFirst,...finePixelsSecond]
+const pixelSeries=[...firstPixelSeries,...adventurePixels,...arcadePixels,...questPixels,...finePixels]
+const atlasSeries=[
+ {scene:'atlas_cable',name:'설봉 케이블카',group:'ridge',palette:0,accent:'#a5efff'},
+ {scene:'atlas_summit',name:'일출 등반대',group:'ridge',palette:1,accent:'#ffd990'},
+ {scene:'atlas_tram',name:'강변 전차',group:'metro',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_wheel',name:'자정의 대관람차',group:'metro',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_comet',name:'유성 관측소',group:'stars',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_orbitals',name:'쌍둥이 위성',group:'stars',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_beacon',name:'황혼의 등대섬',group:'sea',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_regatta',name:'산호빛 요트 레이스',group:'sea',palette:4,accent:'#aaffeb'},
+ {scene:'atlas_petals',name:'벚꽃 나룻배',group:'spring',palette:5,accent:'#ffcedc'},
+ {scene:'atlas_mill',name:'튤립 풍차 마을',group:'spring',palette:4,accent:'#aaffeb'},
+ {scene:'atlas_swifts',name:'꽃비 속의 제비',group:'spring',palette:5,accent:'#ffcedc'},
+ {scene:'atlas_palms',name:'야자수 선셋',group:'summer',palette:1,accent:'#ffd990'},
+ {scene:'atlas_gulls',name:'방파제 갈매기',group:'summer',palette:4,accent:'#aaffeb'},
+ {scene:'atlas_balloons',name:'초원의 열기구',group:'summer',palette:4,accent:'#aaffeb'},
+ {scene:'atlas_redRail',name:'단풍 계곡 열차',group:'autumn',palette:6,accent:'#ffca83'},
+ {scene:'atlas_orchard',name:'사과밭의 오후',group:'autumn',palette:1,accent:'#ffd990'},
+ {scene:'atlas_reeds',name:'갈대밭 기러기',group:'autumn',palette:6,accent:'#ffca83'},
+ {scene:'atlas_frosty',name:'눈사람의 언덕',group:'winter',palette:0,accent:'#a5efff'},
+ {scene:'atlas_ski',name:'야간 리프트',group:'winter',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_fir',name:'별 장식 전나무',group:'christmas',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_sleigh',name:'산타의 밤하늘',group:'christmas',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_gifts',name:'선물 배송 열차',group:'christmas',palette:0,accent:'#a5efff'},
+ {scene:'atlas_ghost',name:'유령의 시계탑',group:'halloween',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_pumpkins',name:'호박등 정원',group:'halloween',palette:6,accent:'#ffca83'},
+ {scene:'atlas_bats',name:'박쥐의 성',group:'halloween',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_fireworks',name:'새해 불꽃 항구',group:'newyear',palette:3,accent:'#a1dfff'},
+ {scene:'atlas_dawn',name:'새해 첫 돛',group:'newyear',palette:1,accent:'#ffd990'},
+ {scene:'atlas_wish',name:'소망 풍등',group:'newyear',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_love',name:'하트 기구 여행',group:'valentine',palette:5,accent:'#ffcedc'},
+ {scene:'atlas_date',name:'연인의 관람차',group:'valentine',palette:2,accent:'#ffb3d3'},
+ {scene:'atlas_post',name:'장미 우체통',group:'valentine',palette:5,accent:'#ffcedc'},
+ {scene:'atlas_kite',name:'한가위 연날리기',group:'chuseok',palette:4,accent:'#aaffeb'},
+ {scene:'atlas_harvest',name:'황금 들녘',group:'chuseok',palette:6,accent:'#ffca83'},
+ {scene:'atlas_hanok',name:'달맞이 한옥',group:'chuseok',palette:3,accent:'#a1dfff'}
+]
+const photos=Object.fromEntries([...atlasSeries,...pixelSeries,...liveSeries,...photoSeries,...animalSeries,...animalPhotos,...moodPhotos].map(item=>[item.scene,item]))
+// A theme belongs to one subject. Pixel art is a separate visual filter.
+const gameFamilies={
+ arcade:'거리·오락실',quest:'모험·마법',journey:'탈것·탐험',friends:'동물 친구들'
+}
+const gameSubjects={
+ arcade:['pixel0','pixel1','pixel2','pixel5','pixelDrive','pixelClaw'],
+ quest:['pixel3','pixelCastle','pixelPotion','pixelBamboo','pixelForge','pixelDragon'],
+ journey:['pixel4','pixelAirship','pixelMine','pixelPatrol','pixelSail','pixelPilot'],
+ friends:['pixelCamp','pixelPond','pixelBun','pixelShrine','pixelBath','pixelLagoon']
+}
+const gameGroup=Object.fromEntries(Object.entries(gameSubjects).flatMap(([group,ids])=>ids.map(id=>[id,group])))
+const pixelArtScenes=new Set([...Object.keys(gameGroup),...atlasSeries.map(a=>a.scene),...cuteSeries.map(a=>a.scene)])
+const isPixelArt=t=>!t.image&&pixelArtScenes.has(t.scene)
 const themeFamilies={
  ridge:'설산·산악',metro:'도시',stars:'별·오로라',sea:'바다',
  ...animalCollections,mood:'감성',...seasonNames,...occasionNames,cute:'귀여움',
- pixel:'픽셀 아트',fantasy:'판타지',cozy:'아늑한 공간',cyber:'사이버펑크',orient:'동양풍',reef:'수중세계',
+ ...gameFamilies,fantasy:'판타지',cozy:'아늑한 공간',cyber:'사이버펑크',orient:'동양풍',reef:'수중세계',
  orbit:'우주 탐험',motor:'자동차',sweet:'디저트',garden:'식물·정원',fluid:'추상·아트',vintage:'레트로',voyage:'여행·교통',tiny:'미니어처',engine:'기계·공학',climate:'날씨',
  other:'기본·내 테마'
 }
 const themeCategories={
- '자연':['ridge','stars','sea','reef','garden','climate'],
+ '자연':['ridge','sea','reef','garden','stars','climate'],
  '동물':Object.keys(animalCollections),
- '공간·여행':['metro','cozy','orient','voyage'],
- '일러스트':['cute','pixel','fantasy','tiny'],
- '미래·기술':['cyber','orbit','motor','engine'],
- '감성·예술':['mood','vintage','fluid','sweet'],
  '계절':Object.keys(seasonNames),
- '기념일':Object.keys(occasionNames),
- '기능형':['other']
+ '기념일':['newyear','valentine','chuseok','halloween','christmas'],
+ '도시·여행':['metro','voyage','orient','motor'],
+ '감성·일상':['mood','cozy','vintage'],
+ '상상·예술':['cute','sweet','tiny','fantasy','fluid'],
+ '픽셀 게임':Object.keys(gameFamilies),
+ 'SF·기술':['cyber','orbit','engine'],
+ '기본·내 테마':['other']
 }
-const themeGroup=t=>photos[t.scene]?.group||t.scene||'other'
+const categoryByFamily=Object.fromEntries(Object.entries(themeCategories).flatMap(([category,groups])=>groups.map(group=>[group,category])))
+function themeGroup(t){
+ if(t.image)return 'other'
+ const family=photos[t.scene]?.group||t.scene
+ return family==='pixel'?gameGroup[t.scene]||'quest':Object.hasOwn(themeFamilies,family)?family:'other'
+}
 function photoTheme({scene,name,accent,layout,group}){
  function arrange(tall){
   const w=tall?462:1920,h=tall?1920:462

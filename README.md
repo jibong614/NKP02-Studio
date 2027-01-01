@@ -3,22 +3,26 @@
 
   <h1>NKP02 Studio</h1>
   <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
-  <p>196가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
+  <p>258가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
   <p>
-    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.7/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.7</strong></a>
-    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.7">릴리스 정보</a>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.23/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.23</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.23">릴리스 정보</a>
     &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
   </p>
   <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
-  <img src="docs/images/home.png" alt="비 오는 창가 테마에 균형형 배치를 적용한 Studio 대시보드" width="100%">
-  <sub>Studio v1.0.5의 PC 미리보기입니다. 화면 예시에는 샘플 센서값을 사용했습니다.</sub>
+  <img src="docs/images/home.png" alt="안개 능선 원본 배치를 적용한 Studio 대시보드" width="100%">
+  <sub>Studio v1.0.23의 PC 미리보기입니다. 화면 예시에는 샘플 센서값을 사용했습니다.</sub>
 </div>
+
+![튤립 풍차 마을과 자정의 대관람차의 움직임](docs/images/live.gif)
+
+**튤립 풍차 마을 · 자정의 대관람차** — Studio에서 시계와 센서를 숨기고 배경만 6초간 담았습니다. [움직이는 테마 보기](#테마-258종-중-244종이-움직입니다)
 
 ## 바로 시작하기
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.7/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.23/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
 4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 테마의 미리보기를 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
 
 | 설치 옵션 | 필요한 경우 |
@@ -61,9 +65,9 @@ Studio와 설치 파일에는 배포자 전자 서명이 없습니다. v1.0.4부
 
 ## 레이아웃 템플릿 14종
 
-새로 설치하면 **비 오는 창가**에 **균형형** 배치가 적용됩니다. 시계와 함께 CPU, GPU, RAM, CPU 팬 속도를 표시합니다. **테마 → 레이아웃 템플릿**에서 원본을 포함해 14가지 구성을 고를 수 있습니다.
+새로 설치하면 **안개 능선**의 원본 배치로 시작합니다. 시계와 날짜, CPU·GPU 온도가 표시됩니다. **테마 → 레이아웃 템플릿**에서 원본을 포함해 14가지 구성을 고를 수 있습니다.
 
-<img src="docs/images/layouts.png" alt="플립 시계와 CPU·GPU·RAM 게이지를 적용한 레이아웃 템플릿 14종" width="100%">
+<img src="docs/images/layouts.png" alt="안개 능선에 적용할 수 있는 레이아웃 템플릿 14종" width="100%">
 
 | 용도 | 배치 |
 | --- | --- |
@@ -73,56 +77,56 @@ Studio와 설치 파일에는 배포자 전자 서명이 없습니다. v1.0.4부
 
 미리보기에서 센서를 눌러 항목과 표시 방식을 바꾸세요. 숫자, 막대, 게이지, 그래프, 회전 팬을 지원합니다. **미측정 숨김**을 켜면 값이 없는 항목의 자리가 정리됩니다. 배경별로 배치를 기억하며 **즐겨찾기 저장**으로 다른 배경에서도 같은 구성을 쓸 수 있습니다.
 
-## 196가지 기본 테마
+## 테마 258종 중 244종이 움직입니다
 
-v1.0.5에서 테마 99종을 추가했습니다. 픽셀 아트와 사이버펑크부터 정원과 수중세계까지 16개 분류에 6종씩, 화면을 가득 채우는 귀여운 풍경 3종을 담았습니다.
+썸네일의 **GIF** 표시를 찾거나 **움직이는 테마만**을 켜세요. **픽셀 아트만**을 함께 선택하면 픽셀 스타일 62종 중 움직이는 장면만 모아 볼 수 있습니다. 배경을 멈추려면 **테마 옵션 → 움직임 활성화**를 해제하세요. 시계와 센서 값은 계속 갱신됩니다.
 
-- **테마 목록**에서 분류와 검색어로 후보를 좁힌 뒤 **배경만 보기**를 켜고 비교하세요. 별표를 누르면 **즐겨찾기**에 저장됩니다.
-- **현재 테마 찾기**를 누르면 검색 조건이 초기화되고 사용 중인 테마로 이동합니다.
-- **순환 설정**에서 표시할 테마와 시간을 고르세요. 예를 들어 계절 테마만 돌리려면 필터를 초기화하고 **결과 전체 제외**를 누른 뒤 **계절 → 결과 전체 포함 → 전체 순환**을 선택합니다.
+![두 필터를 함께 적용한 테마 보관함](docs/images/themes.png)
 
-<img src="docs/images/themes.png" alt="일러스트 분류에서 별빛 구름 마을을 즐겨찾기에 추가한 테마 목록" width="100%">
+### 황금 시계 속으로
+
+가로와 세로 화면을 각각 확대했습니다. 금속 지지대가 제자리에 고정된 채 안쪽 부품이 왕복합니다.
+
+![가로와 세로의 기계식 시계 모션 확대 비교](docs/images/watch.gif)
+
+### 장면별로 둘러보기
+
+| 분류 | 수 | 분류 | 수 |
+| --- | ---: | --- | ---: |
+| 자연 | 37 | 동물 | 36 |
+| 계절 | 24 | 기념일 | 30 |
+| 도시·여행 | 25 | 감성·일상 | 20 |
+| 상상·예술 | 31 | 픽셀 게임 | 24 |
+| SF·기술 | 19 | 기본·내 테마 | 12 |
+
+마음에 드는 테마는 별표로 저장하세요. **순환 설정**에서는 계절처럼 한 분류를 골라 여러 배경을 번갈아 표시하고 테마마다 유지 시간을 다르게 지정할 수 있습니다.
+
+![계절 테마의 순환 설정](docs/images/rotation.png)
 
 <details>
-<summary><strong>계절 테마 12종을 순환하는 설정 화면 보기</strong></summary>
+<summary>가로·세로 테마 사진 모음 펼치기</summary>
 
-<img src="docs/images/rotation.png" alt="계절 테마만 순환하도록 설정한 화면" width="100%">
+| 예시 | 가로 | 세로 |
+| --- | --- | --- |
+| 풍경 | [가로 보기](docs/images/scenery-wide.jpg) | [세로 보기](docs/images/scenery-tall.jpg) |
+| 감성·일상 | [가로 보기](docs/images/moods-wide.jpg) | [세로 보기](docs/images/moods-tall.jpg) |
+| 계절 | [가로 보기](docs/images/seasons-wide.jpg) | [세로 보기](docs/images/seasons-tall.jpg) |
+| 기념일 | [가로 보기](docs/images/occasions-wide.jpg) | [세로 보기](docs/images/occasions-tall.jpg) |
+| 동물 | [가로 보기](docs/images/animals-wide.jpg) | [세로 보기](docs/images/animals-tall.jpg) |
+| 야생동물 | [가로 보기](docs/images/wildlife-wide.jpg) | [세로 보기](docs/images/wildlife-tall.jpg) |
+| 동화 | [가로 보기](docs/images/풍경-wide.jpg) | [세로 보기](docs/images/풍경-tall.jpg) |
+| 여행·우주·기계 | [가로 보기](docs/images/등-wide.jpg) | [세로 보기](docs/images/등-tall.jpg) |
+| 판타지·수중세계 | [가로 보기](docs/images/등-wide.jpg) | [세로 보기](docs/images/등-tall.jpg) |
 
 </details>
 
-| 테마 모음 | 가로 | 세로 |
-| --- | :---: | :---: |
-| 우주 탐험·자동차·디저트·식물과 정원·추상 아트·레트로·여행과 교통·미니어처·기계와 공학·날씨 각 6종 | [가로 60종](docs/images/pan-wide.png) | [세로 60종](docs/images/pan-tall.png) |
-| 픽셀 아트·판타지·아늑한 공간·사이버펑크·동양풍·수중세계 각 6종 | [가로 36종](docs/images/new-wide.png) | [세로 36종](docs/images/new-tall.png) |
-| 귀여움 풍경 3종 · 별빛 구름 마을, 버섯집 숲길, 딸기 케이크 마을 | [미리보기](docs/images/story-wide.png) | [미리보기](docs/images/story-tall.png) |
-| 귀여움 4종 · 버터 토스트, 딸기 생크림, 잘 자요 달님, 숲속 버섯집 | [미리보기](docs/images/cute-wide.png) | [미리보기](docs/images/cute-tall.png) |
-| 감성 8종 · 비 오는 창가, 새벽의 LP, 노을빛 전차 | [미리보기](docs/images/moods-wide.jpg) | [미리보기](docs/images/moods-tall.jpg) |
-| 계절 12종 · 봄, 여름, 가을, 겨울 | [미리보기](docs/images/seasons-wide.jpg) | [미리보기](docs/images/seasons-tall.jpg) |
-| 기념일 15종 · 크리스마스, 할로윈, 새해, 밸런타인데이, 추석 | [미리보기](docs/images/occasions-wide.jpg) | [미리보기](docs/images/occasions-tall.jpg) |
-| 풍경 16종 · 설산, 도시, 별과 오로라, 바다 | [미리보기](docs/images/scenery-wide.jpg) | [미리보기](docs/images/scenery-tall.jpg) |
-| 동물 36종 · 고양이 11종, 개 11종, 야생동물 14종 | [6종](docs/images/wildlife-wide.jpg) · [30종](docs/images/animals-wide.jpg) | [6종](docs/images/wildlife-tall.jpg) · [30종](docs/images/animals-tall.jpg) |
+## 화면 색상과 오버레이
 
-나머지 6종은 시계, 게임 FPS, 온도, 음악 등 필요한 정보에 집중한 기본 테마입니다.
+실행 파일과 트레이, 왼쪽 메뉴에 새 아이콘을 적용했습니다. **설정 → 포인트 색상**에서 기본 색상 8개 중 하나를 고르거나 **사용자 지정**으로 색을 직접 선택하세요. 3자리 또는 6자리 HEX 코드도 입력할 수 있습니다.
 
-<details>
-<summary><strong>귀여움 테마 4종을 가로와 세로로 보기</strong></summary>
+![포인트 색상과 사용자 지정 색상 선택이 있는 설정 화면](docs/images/settings.png)
 
-| 가로 | 세로 |
-| :---: | :---: |
-| <img src="docs/images/cute-wide.png" width="480" alt="균형형 정보 배치가 왼쪽, 양모 소품이 오른쪽에 있는 가로 테마 4종"> | <img src="docs/images/cute-tall.png" width="480" alt="균형형 정보 배치가 위쪽, 양모 소품이 아래쪽에 있는 세로 테마 4종"> |
-
-</details>
-
-<details>
-<summary><strong>감성·계절·기념일 테마를 펼쳐 보기</strong></summary>
-
-| 감성 | 계절 |
-| :---: | :---: |
-| <img src="docs/images/moods-wide.jpg" width="460" alt="커피, 빗방울, 필름 카메라, 흰 꽃, LP, 랜턴, 전차, 책 테마"> | <img src="docs/images/seasons-wide.jpg" width="460" alt="벚꽃, 불꽃놀이, 단풍, 설경 등 사계절 테마"> |
-
-<img src="docs/images/occasions-wide.jpg" width="100%" alt="크리스마스부터 추석까지 다섯 기념일의 가로 테마 15종">
-
-</details>
+오버레이에는 **카드형**, **컴팩트**, **캡슐형**이 있습니다. 표시할 센서를 체크한 뒤 미리보기에서 원하는 위치로 드래그하세요.
 
 ## 원하는 화면을 만드는 방법
 
@@ -136,9 +140,9 @@ v1.0.5에서 테마 99종을 추가했습니다. 픽셀 아트와 사이버펑�
 
 | 테마 편집기 | 실시간 오버레이 |
 | :---: | :---: |
-| <img src="docs/images/editor.png" width="480" alt="벚꽃 배경 위 시계 위젯을 선택한 테마 편집기"> | <img src="docs/images/overlay.png" width="480" alt="CPU와 GPU 온도, FPS, 팬 속도를 선택하는 오버레이 설정"> |
+| <img src="docs/images/editor.png" width="480" alt="오로라 배경 위 문구 위젯을 선택한 테마 편집기"> | <img src="docs/images/overlay.png" width="480" alt="CPU와 GPU 온도, FPS, 팬 속도를 선택하는 오버레이 설정"> |
 
-편집기에서 시계, 날짜, 센서, 그래프와 문구를 원하는 위치로 드래그하세요. 오버레이는 영상, 창 캡처, 영역 전송, 확장 화면 위에 표시할 수 있습니다. 위치와 크기, 배경 불투명도를 조절하고 테마 위에 표시할지도 선택합니다.
+편집기에서 시계, 날짜, 센서, 그래프와 문구를 원하는 위치로 드래그하세요. 오버레이는 영상, 창 캡처, 영역 전송, 확장 화면 위에 표시할 수 있습니다. **오버레이**와 **테마 → 레이아웃 템플릿**에서 같은 표시 설정을 바꿀 수 있습니다. 기본값인 **테마 제외**는 투명도와 관계없이 테마를 적용하면 오버레이를 숨깁니다. **테마 포함**은 원본 화면과 테마에 모두 표시합니다. **끄기**를 선택해도 테마 자체의 시계와 센서는 유지됩니다.
 
 ### 게임과 작업에 맞춰 자동 전환하기
 
@@ -184,5 +188,6 @@ node test-presets.cjs
 ## 사진과 구성 요소
 
 - [테마 사진 출처](ui/scenery/credits.txt) · 풍경과 동물 원본 사진은 [Pexels 라이선스](https://www.pexels.com/license/)에 따라 사용했습니다. 수중세계에는 Unsplash와 Pexels 사진을 사용했습니다. 감성·계절·기념일·귀여움 배경은 Studio를 위해 제작했습니다.
+- [Pretendard Variable 글꼴 라이선스](ui/Pretendard-LICENSE.txt)
 - [Lucide 아이콘 고지](Resources/Lucide-LICENSE.txt) · [Microsoft WebView2 고지](LICENSE.txt)
 - 선택 기능은 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO.Setup), [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), [FFmpeg](https://ffmpeg.org/)를 사용합니다.

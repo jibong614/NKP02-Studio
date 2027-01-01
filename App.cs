@@ -66,8 +66,9 @@ partial class App:Form{ Hud hud;
  }
  bool startup,ytReady,wantsSend=true,ready; int savedSecond,ytIndex;bool ytPaused;
  DateTime retryAt;
- System.Threading.EventWaitHandle open;
+ System.Threading.EventWaitHandle open,exit;
  Timer monitor=new Timer{Interval=1500};
+ const string ExitEvent="Local\\NKP02StudioExit";
  const string OpenEvent="Local\\NKP02StudioShow";
  // Only register shortcuts for saved slots. The tray uses the same activation path.
  [DllImport("user32.dll",SetLastError=true)]
@@ -104,6 +105,7 @@ partial class App:Form{ Hud hud;
      Post("presetKeys|"+String.Join(",",unavailable));
  }
  void Maintain(){
+ if(exit.WaitOne(0)){ExitStudio("command.exit");return;}
  if(open.WaitOne(0))Restore();
  if(!ready||closing)return;Watch();
  CheckPendingScreen();
@@ -111,6 +113,11 @@ partial class App:Form{ Hud hud;
  if(movie!=null&&movie.Frames>0)Post("progress|"+movie.Seconds+"|0|"+(movie.paused?1:0));
  }
  [STAThread]static void Main(string[] args){
+ if(args.Length==1&&args[0]=="--exit"){
+  System.Threading.EventWaitHandle handle;
+  if(System.Threading.EventWaitHandle.TryOpenExisting(ExitEvent,out handle))using(handle)handle.Set();
+  return;
+ }
  int delay;if(args.Length==2&&args[0]=="--tray"&&int.TryParse(args[1],out delay)&&delay>0)System.Threading.Thread.Sleep(Math.Min(delay,120)*1000);try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{}
  bool first;using(var gate=new System.Threading.Mutex(true,"Local\\NKP02StudioPanel",out first)){if(!first){if(!args.Contains("--tray"))try{using(var ev=System.Threading.EventWaitHandle.OpenExisting(OpenEvent))ev.Set();}catch{}return;}
   bool trayMode=args.Contains("--tray");
@@ -139,6 +146,7 @@ partial class App:Form{ Hud hud;
 
  App(bool start){
   open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,OpenEvent);
+  exit=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,ExitEvent);
  monitor.Tick+=(s,e)=>Maintain();monitor.Start();
  hud=new Hud(Post);startup=start;if(start){Opacity=0;ShowInTaskbar=false;}Text="NKP02 Studio";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1220,878);MinimumSize=new Size(990,700);
  BackColor=Color.FromArgb(15,18,26);ui.DefaultBackgroundColor=BackColor;ui.Dock=DockStyle.Fill;Controls.Add(ui);
@@ -201,6 +209,7 @@ partial class App:Form{ Hud hud;
  if(sidePanel!=null)sidePanel.Dispose();
  if(scene!=null)scene.Dispose();
  open.Dispose();
+ exit.Dispose();
  Clear();
  Stop();
  hud.Dispose();
