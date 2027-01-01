@@ -26,12 +26,12 @@ sealed class SetupWindow : Form {
         FormBorderStyle=FormBorderStyle.None;
         DoubleBuffered=true;
         BackColor=Color.FromArgb(8,15,29);
-        Add(go,"Studio 시작",243,361,274,55,Color.FromArgb(44,106,245));
+        Add(go,"설치 시작",243,361,274,55,Color.FromArgb(44,106,245));
         Add(close,"×",707,12,40,36,Color.Transparent);
         Add(minimize,"−",664,12,40,36,Color.Transparent);
         close.Click+=(s,e)=>Close();
         minimize.Click+=(s,e)=>WindowState=FormWindowState.Minimized;
-        go.Visible=false;
+        AcceptButton=go;
         go.Click+=(s,e)=>{
             if(Result!=0)BeginInstall();
             else try {
@@ -43,7 +43,7 @@ sealed class SetupWindow : Form {
         clock.Tick+=(s,e)=>Invalidate(new Rectangle(S(165),S(225),S(231),S(62)));
         clock.Start();
         Disposed+=(s,e)=>clock.Dispose();
-        Shown+=(s,e)=>BeginInstall();
+
         FormClosing+=(s,e)=>{if(busy&&e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
         var anchor=Point.Empty;
         MouseDown+=(s,e)=>{anchor=e.Location;};
@@ -121,7 +121,7 @@ sealed class SetupWindow : Form {
         if(Icon!=null)g.DrawIcon(Icon,new Rectangle(24,18,29,29));
         LabelAt(g,"NKP02 Studio",16,61,20,240,false);
         LabelAt(g,"NKP02 Studio",45,0,79,760);
-        LabelAt(g,busy?"잠시만 기다려 주세요":Result==0?"설치가 완료되었습니다":status,17,0,147,760,true,false);
+        LabelAt(g,busy?"잠시만 기다려 주세요":Result==0?"설치가 완료되었습니다":go.Text=="설치 시작"?"작은 화면에 담는 나만의 풍경":status,17,0,147,760,true,false);
         g.FillRectangle(Brushes.Black,142,208,476,124);
         g.DrawRectangle(Pens.SlateGray,142,208,476,124);
         using(var panel=new LinearGradientBrush(new Rectangle(149,215,462,110),Color.FromArgb(18,37,66),Color.FromArgb(39,92,115),20f))

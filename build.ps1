@@ -25,7 +25,7 @@ Copy-Item bin/Hardware.exe package/tools/hw
 $appRoot=(Resolve-Path package/app).Path
 $manifest=@(Get-ChildItem $appRoot -File -Recurse | Where-Object {$_.Name -ne 'Uninstall.exe'} | ForEach-Object {$_.FullName.Substring($appRoot.Length+1)})
 ($manifest + @('Hardware.id','FPS.id','ffmpeg.exe')) | Set-Content bin/installed.txt -Encoding UTF8
-Build-Binary bin\Uninstall @('/win32icon:Resources\Studio.ico','/r:Microsoft.CSharp.dll','/resource:bin\installed.txt,files') @('Integration.cs','RemoveStudio.cs')
+Build-Binary bin\Uninstall @('/win32icon:Resources\Studio.ico','/r:Microsoft.CSharp.dll','/resource:bin\installed.txt,files') @('Integration.cs','RemoveStudio.cs','RemovalOptions.cs','SharedDrivers.cs')
 Copy-Item bin/Uninstall.exe package/app -Force
 Compress-Archive -Path package/* -DestinationPath payload.zip -Force
 Write-Output "설치 프로그램 빌드"

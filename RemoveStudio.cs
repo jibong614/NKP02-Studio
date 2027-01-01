@@ -79,19 +79,30 @@ class RemoveStudio {
 
     [STAThread] static int Main(string[] args) {
         try {
-            if(args.Length==2&&args[0]=="--tasks"&&args[1]==Integration.Sid) {CleanTools();return 0;}
-            if(MessageBox.Show("NKP02 Studio와 바로가기, 로그인 시작 및 측정 작업을 제거할까요?\n개인 설정과 공용 드라이버는 유지됩니다.",Integration.Name,
-                MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 0;
+            int selected;
+            if(args.Length==3&&args[0]=="--tasks"&&args[1]==Integration.Sid&&
+               int.TryParse(args[2],out selected)&&selected>=0&&selected<=3) {
+                CleanTools();
+                return SharedDrivers.Remove(selected)?3010:0;
+            }
+            if(args.Length!=0)return 1;
+            Application.EnableVisualStyles();
+            using(var form=new RemovalOptions(SharedDrivers.Detect())){
+                if(form.ShowDialog()!=DialogResult.OK)return 0;
+                selected=form.Selection;
+            }
+            bool reboot=false;
             Integration.WithStudioClosed(delegate {
-                if(kinds.Any(k=>File.Exists(Path.Combine(home,k+".id")))) {
-                    using(var p=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--tasks "+Integration.Sid){Verb="runas",UseShellExecute=true})) {
+                if(selected!=0||kinds.Any(k=>File.Exists(Path.Combine(home,k+".id")))) {
+                    using(var p=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--tasks "+Integration.Sid+" "+selected){Verb="runas",UseShellExecute=true})) {
                         p.WaitForExit();
-                        if(p.ExitCode!=0)throw new Exception("측정 작업 제거를 완료하지 못했습니다.");
+                        reboot=p.ExitCode==3010;
+                        if(!reboot&&p.ExitCode!=0)throw new Exception("추가 구성 요소를 모두 제거하지 못해 Studio 파일을 유지했습니다. 다시 시도하세요.");
                     }
                 }
                 RemoveFiles();
             });
-            MessageBox.Show("NKP02 Studio를 제거했습니다.",Integration.Name);
+            MessageBox.Show("NKP02 Studio를 제거했습니다."+(reboot?"\n드라이버 제거를 마치려면 Windows를 다시 시작하세요.":""),Integration.Name);
             return 0;
         }catch(Exception e){MessageBox.Show(e.Message,Integration.Name);return 1;}
     }

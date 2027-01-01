@@ -22,12 +22,12 @@
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/latest/download/NKP02-Studio-Setup.exe)을 실행하면 설치가 시작됩니다. 인터넷 연결이 필요하며 같은 Windows 관리자 계정으로 설치를 승인하세요.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/latest/download/NKP02-Studio-Setup.exe)을 실행한 뒤 **설치 시작**을 누르세요. 인터넷 연결이 필요하며 같은 Windows 관리자 계정으로 설치를 승인하세요.
 4. 완료되면 **Studio 시작**을 누르세요. 바탕화면과 시작 메뉴에서도 실행할 수 있습니다.
 
 설치 시 로그인 자동 시작을 설정하고 센서·FPS 측정 도구, FFmpeg와 확장 모니터 드라이버를 준비합니다. 로그인 시 트레이 시작은 설정에서 변경할 수 있습니다. 앱 내부 업데이트는 기존 설정을 유지합니다.
 
-**제거**는 Windows 설정 → 앱 → 설치된 앱(Windows 10은 앱 및 기능) → NKP02 Studio에서 진행합니다. 바로가기와 시작 등록, Studio 측정 작업을 삭제하며 사용자 설정과 공용 드라이버는 보존합니다.
+**제거**는 Windows 설정 → 앱 → 설치된 앱(Windows 10은 앱 및 기능) → NKP02 Studio에서 진행합니다. 실행 중인 Studio를 종료한 후 바로가기, 자동 시작 등록, 측정 작업과 앱 파일을 삭제합니다. 개인 설정은 유지합니다. PawnIO와 가상 디스플레이 드라이버는 각각 선택한 경우에만 제거합니다. 다른 앱에서도 쓴다면 선택하지 마세요.
 
 Studio와 설치 파일에는 배포자 전자 서명이 없습니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
 

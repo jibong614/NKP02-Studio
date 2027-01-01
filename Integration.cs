@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -33,7 +34,20 @@ internal static class Integration {
                     if(!gate.WaitOne(15000)) throw new IOException("트레이에서 Studio를 종료한 뒤 다시 시도하세요.");
                 }
             } catch(AbandonedMutexException) {}
-            try { work(); } finally { gate.ReleaseMutex(); }
+            try {
+                // The mutex can be released before the executable image is unmapped.
+                var installed=Path.Combine(Home,"Studio.exe");
+                foreach(var process in Process.GetProcessesByName("Studio"))using(process) {
+                    try {
+                        if(process.HasExited || process.SessionId!=Process.GetCurrentProcess().SessionId)continue;
+                        if(String.Equals(process.MainModule.FileName,installed,StringComparison.OrdinalIgnoreCase)
+                            && !process.WaitForExit(15000))
+                            throw new IOException("Studio 종료를 확인하지 못했습니다. 잠시 후 다시 시도하세요.");
+                    }catch(InvalidOperationException){if(!process.HasExited)throw;}
+                    catch(System.ComponentModel.Win32Exception){if(!process.HasExited)throw;}
+                }
+                work();
+            } finally { gate.ReleaseMutex(); }
         }
     }
 
