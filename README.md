@@ -5,9 +5,9 @@
   <p><strong>NKP02 USB 보조 화면을 위한 Windows 앱</strong></p>
   <p>258가지 테마와 14가지 레이아웃으로 나만의 센서 화면을 만들고, 게임이나 작업에 맞춰 자동으로 전환하세요.</p>
   <p>
-    <a href="https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.23/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기 · v1.0.23</strong></a>
-    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/tag/v1.0.23">릴리스 정보</a>
-    &nbsp; · &nbsp; <a href="사용법.txt">한국어 사용법</a>
+    <a href="https://github.com/jibong614/NKP02-Studio/releases/latest/download/NKP02-Studio-Setup.exe"><strong>Windows x64 설치 파일 받기</strong></a>
+    &nbsp; · &nbsp; <a href="https://github.com/jibong614/NKP02-Studio/releases/latest">릴리스 정보</a>
+    &nbsp; · &nbsp; <a href="https://jibong614.github.io/NKP02-Studio/">홈페이지</a> · <a href="사용법.txt">한국어 사용법</a>
   </p>
   <p>Windows 10 / 11 x64 · 1920 × 462 가로 · 462 × 1920 세로</p>
   <img src="docs/images/home.png" alt="안개 능선 원본 배치를 적용한 Studio 대시보드" width="100%">
@@ -22,15 +22,12 @@
 
 1. NKP02를 USB 데이터 케이블로 연결합니다. NACODEX나 다른 NKP02 앱이 실행 중이라면 트레이에서 완전히 종료해 USB 포트를 비웁니다.
 2. Windows에 .NET Framework 4.8과 [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 설치되어 있는지 확인합니다.
-3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/download/v1.0.23/NKP02-Studio-Setup.exe)을 실행하고 필요한 기능을 선택합니다. 선택 구성 요소를 내려받을 때 인터넷 연결이 필요합니다.
-4. **설치하고 시작**을 누른 뒤 화면 방향을 맞춥니다. **테마**에서 원하는 테마의 미리보기를 누르거나, **디스플레이**에서 전송할 창이나 영역을 선택합니다.
+3. [설치 파일](https://github.com/jibong614/NKP02-Studio/releases/latest/download/NKP02-Studio-Setup.exe)을 실행하면 설치가 시작됩니다. 인터넷 연결이 필요하며 같은 Windows 관리자 계정으로 설치를 승인하세요.
+4. 완료되면 **Studio 시작**을 누르세요. 바탕화면과 시작 메뉴에서도 실행할 수 있습니다.
 
-| 설치 옵션 | 필요한 경우 |
-| --- | --- |
-| 로그인 시 트레이 시작 | Windows 로그인 후 마지막 화면과 설정을 자동으로 복원할 때 |
-| 온도 · 팬 · FPS | CPU·GPU 온도, 팬 속도와 앱 FPS를 측정할 때. PawnIO와 측정 작업을 설치하며 관리자 승인이 필요합니다. |
-| 내 동영상 재생 | PC에 저장한 동영상을 재생할 때. FFmpeg를 내려받습니다. |
-| 확장 모니터 | 새 PC에 가상 모니터를 처음 설치할 때. 관리자 승인이 필요합니다. |
+설치 시 로그인 자동 시작을 설정하고 센서·FPS 측정 도구, FFmpeg와 확장 모니터 드라이버를 준비합니다. 로그인 시 트레이 시작은 설정에서 변경할 수 있습니다. 앱 내부 업데이트는 기존 설정을 유지합니다.
+
+**제거**는 Windows 설정 → 앱 → 설치된 앱(Windows 10은 앱 및 기능) → NKP02 Studio에서 진행합니다. 바로가기와 시작 등록, Studio 측정 작업을 삭제하며 사용자 설정과 공용 드라이버는 보존합니다.
 
 Studio와 설치 파일에는 배포자 전자 서명이 없습니다. v1.0.4부터 Studio 창과 내장 영상 플레이어는 WebView2 소프트웨어 렌더링을 사용해 검은 화면이 나타나는 문제를 줄입니다.
 
@@ -190,4 +187,4 @@ node test-presets.cjs
 - [테마 사진 출처](ui/scenery/credits.txt) · 풍경과 동물 원본 사진은 [Pexels 라이선스](https://www.pexels.com/license/)에 따라 사용했습니다. 수중세계에는 Unsplash와 Pexels 사진을 사용했습니다. 감성·계절·기념일·귀여움 배경은 Studio를 위해 제작했습니다.
 - [Pretendard Variable 글꼴 라이선스](ui/Pretendard-LICENSE.txt)
 - [Lucide 아이콘 고지](Resources/Lucide-LICENSE.txt) · [Microsoft WebView2 고지](LICENSE.txt)
-- 선택 기능은 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO.Setup), [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), [FFmpeg](https://ffmpeg.org/)를 사용합니다.
+- 추가 기능은 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO.Setup), [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), [FFmpeg](https://ffmpeg.org/)를 사용합니다.

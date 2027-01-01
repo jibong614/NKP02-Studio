@@ -22,12 +22,17 @@ Copy-Item ui,player -Destination package/app -Recurse -Force
 Copy-Item bin/Studio.exe,Microsoft.Web.WebView2.*.dll,WebView2Loader.dll,LICENSE.txt,Resources/Lucide-LICENSE.txt,사용법.txt -Destination package/app
 Copy-Item bin/FpsBridge.exe,bin/InstallDisplay.exe,vdd_settings.xml,Microsoft.Diagnostics.*.dll -Destination package/tools
 Copy-Item bin/Hardware.exe package/tools/hw
+$appRoot=(Resolve-Path package/app).Path
+$manifest=@(Get-ChildItem $appRoot -File -Recurse | Where-Object {$_.Name -ne 'Uninstall.exe'} | ForEach-Object {$_.FullName.Substring($appRoot.Length+1)})
+($manifest + @('Hardware.id','FPS.id','ffmpeg.exe')) | Set-Content bin/installed.txt -Encoding UTF8
+Build-Binary bin\Uninstall @('/win32icon:Resources\Studio.ico','/r:Microsoft.CSharp.dll','/resource:bin\installed.txt,files') @('Integration.cs','RemoveStudio.cs')
+Copy-Item bin/Uninstall.exe package/app -Force
 Compress-Archive -Path package/* -DestinationPath payload.zip -Force
 Write-Output "설치 프로그램 빌드"
 $target = Join-Path $PSScriptRoot "dist\NKP02-Studio-Setup.exe"
 $temporary = Join-Path $PSScriptRoot ("dist\setup-" + [guid]::NewGuid().ToString("N"))
 try {
-    Build-Binary $temporary @('/win32icon:Resources\Studio.ico','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:Microsoft.CSharp.dll','/resource:payload.zip,payload') 'Setup.cs'
+    Build-Binary $temporary @('/win32icon:Resources\Studio.ico','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:Microsoft.CSharp.dll','/resource:payload.zip,payload') @('Setup.cs','Integration.cs','SetupWindow.cs')
     if ([IO.File]::Exists($target)) {
         [IO.File]::Replace("$temporary.exe", $target, "$temporary.bak")
         [IO.File]::Delete("$temporary.bak")
@@ -37,3 +42,5 @@ try {
 } finally {
     if ([IO.File]::Exists("$temporary.exe")) { [IO.File]::Delete("$temporary.exe") }
 }
+
+(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() + "  NKP02-Studio-Setup.exe" | Set-Content dist/SHA256SUMS.txt -Encoding ASCII
