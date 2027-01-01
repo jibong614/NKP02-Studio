@@ -170,6 +170,9 @@ class Setup{
   return result;
  }
  static void Install(Action<int,string> status){
+ using(var pawn=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
+  if(pawn!=null && Convert.ToInt32(pawn.GetValue("DeleteFlag",0))==1)
+   throw new InvalidOperationException("PawnIO 제거가 보류 중입니다. Windows를 다시 시작한 뒤 설치하세요.");
  const string client=@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
  if(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}","pv",null)==null&&Registry.GetValue(@"HKEY_CURRENT_USER\"+client,"pv",null)==null){
  if(MessageBox.Show("WebView2 런타임이 감지되지 않았습니다. Microsoft 다운로드 페이지를 여시겠어요? 설치 후 Studio 설치를 다시 실행하세요.","NKP02 Studio",MessageBoxButtons.YesNo)==DialogResult.Yes){Process.Start("https://developer.microsoft.com/microsoft-edge/webview2/");}throw new InvalidOperationException("WebView2 런타임을 설치한 뒤 다시 시도하세요.");}

@@ -53,12 +53,21 @@ internal static class SharedDrivers {
         return flags;
     }
 
-    static bool Run(string exe,string args,string name) {
+    static bool Run(string exe,string args,string name,int retries=2) {
         using(var p=Process.Start(new ProcessStartInfo(exe,args){
-            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(exe)
+            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.SystemDirectory
         })) {
             p.WaitForExit();
             if(p.ExitCode==3010)return true;
+            if(p.ExitCode==32 && exe==pawnExe) {
+                if(!File.Exists(pawnExe))return true;
+                if(retries>0) {
+                    System.Threading.Thread.Sleep(1500);
+                    if(!File.Exists(pawnExe))return true;
+                    if(Matches(pawnExe,"1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032"))
+                        return Run(exe,args,name,retries-1);
+                }
+            }
             if(p.ExitCode!=0)throw new IOException(name+" 제거 실패 (코드 "+p.ExitCode+"). Windows를 다시 시작한 후 확인하세요.");
             return false;
         }
@@ -89,7 +98,18 @@ internal static class SharedDrivers {
         }
         if((selected&Pawn)!=0) {
             if(!PawnPresent())throw new IOException("PawnIO 설치 상태가 바뀌었습니다. 다시 확인하세요.");
+            string inf=null;
+            using(var q=new ManagementObjectSearcher("SELECT InfName FROM Win32_PnPSignedDriver WHERE DeviceID LIKE 'ROOT%PAWNIO%'"))
+            using(var items=q.Get())foreach(ManagementObject item in items) {
+                var name=(string)item["InfName"]??"";
+                if(Regex.IsMatch(name,@"^oem[0-9]+\.inf\z",RegexOptions.IgnoreCase))inf=name;
+            }
             reboot|=Run(pawnExe,"-uninstall -silent","PawnIO");
+            if(inf!=null && Matches(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"INF",inf),
+                "7C1C203E13693531243FBEE3CB87D7B79170EAE89F5729B3F41387FE68A54F0B"))
+                reboot|=Run(Path.Combine(Environment.SystemDirectory,"pnputil.exe"),"/delete-driver "+inf,"PawnIO 패키지");
+            using(var service=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
+                if(service!=null)reboot=true;
         }
         return reboot;
     }

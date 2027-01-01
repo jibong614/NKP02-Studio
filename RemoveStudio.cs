@@ -30,7 +30,12 @@ class RemoveStudio {
                !String.Equals(Path.GetDirectoryName(dir),parent,StringComparison.OrdinalIgnoreCase) ||
                !String.Equals(exe,Path.Combine(dir,kind=="Hardware"?@"hw\Hardware.exe":"FpsBridge.exe"),StringComparison.OrdinalIgnoreCase) ||
                (string)action.Arguments!=Integration.Id(kind))continue;
+            // The sensor pipe closes with Studio, but its helper can still be
+            // releasing mapped DLLs when Task Scheduler reports it as stopped.
+            WaitForHelper(exe,3000);
             if(task.State==4) task.Stop(0);
+            if(!WaitForHelper(exe,12000))
+                throw new IOException(kind+" 도구가 종료되지 않았습니다. 잠시 후 다시 시도하세요.");
             root.DeleteTask(name,0);
             if(!Directory.Exists(dir))continue;
             if((File.GetAttributes(parent)&FileAttributes.ReparsePoint)!=0 ||
@@ -40,13 +45,27 @@ class RemoveStudio {
         }
     }
     static readonly System.Collections.Generic.HashSet<string> roots=new System.Collections.Generic.HashSet<string>();
+    static bool WaitForHelper(string exe,int timeout) {
+        foreach(var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))using(p) {
+            try {
+                if(!p.HasExited && String.Equals(p.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase)
+                   && !p.WaitForExit(timeout))return false;
+            }catch(InvalidOperationException){if(!p.HasExited)throw;}
+            catch(System.ComponentModel.Win32Exception){if(!p.HasExited)throw;}
+        }
+        return true;
+    }
     static void CleanTools() {
         RemoveTasks();
-        foreach(string dir in roots) {
-            for(int n=0;n<10;n++) {
-                try {Directory.Delete(dir,true);break;}
-                catch(IOException) {if(n==9)throw;System.Threading.Thread.Sleep(300);}
-            }
+        foreach(string dir in roots) DeleteToolDirectory(dir);
+    }
+    static void DeleteToolDirectory(string dir) {
+        for(int n=0;n<10;n++) {
+            try {Directory.Delete(dir,true);break;}
+            catch(DirectoryNotFoundException) {break;}
+            catch(UnauthorizedAccessException) {if(n==9)throw;}
+            catch(IOException) {if(n==9)throw;}
+            System.Threading.Thread.Sleep(500);
         }
     }
 
