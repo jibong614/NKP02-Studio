@@ -27,7 +27,7 @@ sealed class RemovalOptions : Form {
         Line("함께 제거할 드라이버",148,16,Color.White);
         pawn=Option("PawnIO   ·   온도 및 팬 센서",184,(available&SharedDrivers.Pawn)!=0);
         display=Option("가상 디스플레이   ·   확장 모니터",222,(available&SharedDrivers.Display)!=0);
-        Line("다른 앱에서도 사용할 수 있습니다. 필요한 항목은 체크하지 마세요.",270,14,Color.FromArgb(255,205,137));
+        Line("다른 앱에서도 쓰는 드라이버는 체크를 해제해 주세요.",270,14,Color.FromArgb(255,205,137));
         Line("개인 설정은 유지됩니다. 제거 중 Windows 관리자 승인이 필요할 수 있습니다.",295,13,secondary);
         var cancel=ActionButton("취소",275,Color.FromArgb(40,57,80),DialogResult.Cancel);
         ActionButton("제거",405,Color.FromArgb(189,49,67),DialogResult.OK);
@@ -40,7 +40,7 @@ sealed class RemovalOptions : Form {
     }
     CheckBox Option(string label,int y,bool enabled) {
         var option=new CheckBox{Text="  "+label+(enabled?"":"   (일치하는 설치본 없음)"),
-            Bounds=new Rectangle(31,y,498,34),Checked=false,Enabled=enabled,AutoSize=false};
+            Bounds=new Rectangle(31,y,498,34),Checked=enabled,Enabled=enabled,AutoSize=false};
         Controls.Add(option);
         return option;
     }
