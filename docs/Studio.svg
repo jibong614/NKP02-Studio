@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="rim" x1=".18" y1="0" x2=".82" y2="1">
+   <stop stop-color="#abfff0"/><stop offset=".35" stop-color="#3fe5ed"/><stop offset=".74" stop-color="#448dff"/><stop offset="1" stop-color="#7664fb"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".45" y2="1">
+   <stop stop-color="#123c68"/><stop offset=".68" stop-color="#081839"/><stop offset="1" stop-color="#141543"/>
+  </linearGradient>
+  <linearGradient id="bars" x2="0" y2="1">
+   <stop stop-color="white"/><stop offset="1" stop-color="#83fcff"/>
+  </linearGradient>
+ </defs>
+ <path d="M24 48h16l2 7h4a3 3 0 0 1 0 6H18a3 3 0 0 1 0-6h4Z" fill="#4865de"/>
+ <path d="M25 47h14l2 7h5a2.5 2.5 0 0 1 0 5H18a2.5 2.5 0 0 1 0-5h5Z" fill="url(#rim)"/>
+ <rect x="1" y="5" width="62" height="46" rx="11" fill="#234499"/>
+ <rect x="1" y="3" width="62" height="46" rx="11" fill="url(#rim)"/>
+ <rect x="5.5" y="7.5" width="53" height="37" rx="7" fill="url(#glass)"/>
+ <path d="M20 32 23 20M29 37 35 15M41 33 45 19" stroke="url(#bars)" stroke-width="6.4" stroke-linecap="round"/>
+</svg>
