@@ -46,7 +46,8 @@ const sceneEffects={
  buttertoast:butterToast,berrycake:berryCake,motor2:raceTrack,motor5:showroom,
  sunset:sunsetSea,surf:blueHorizon,beach:beachDay,
  fluid0:glassRings,fluid1:silk,fluid2:goldMarble,fluid3:inkCloud,fluid4:prism,fluid5:lightRibbon,
- engine0:watchwork,engine5:turbineMotion
+ engine0:watchwork,engine5:turbineMotion,
+ arcadenight:arcadeNightMotion,neogeosunset:neoGeoSunsetMotion,snescyber:snesCyberMotion,snescastle:snesCastleMotion
 }
 
 function localEffect(g,scene,tall,seconds){
@@ -5400,6 +5401,83 @@ function planetArt(g,tall,w,h,t){
  }
  g.restore()
  shootingStar(g,tall?139:370,tall?147:11,t,8.2,tall?112:138)
+}
+
+function arcadeNightMotion(g,tall,seconds){
+ const t=seconds??0,w=tall?120:640,h=tall?499:154
+ g.save()
+ g.strokeStyle='rgba(168,236,255,0.22)';g.lineWidth=.8
+ for(let i=0;i<36;i++){
+  const x=(i*37+t*36)%w,y=(i*29+t*96)%h
+  g.beginPath();g.moveTo(x,y);g.lineTo(x-1.5,y+5);g.stroke()
+ }
+ const neon=tall?[[28,390,26,'#48f0ff'],[82,405,28,'#ff58a8'],[55,440,24,'#ffd868']]:
+  [[296,120,34,'#ff58a8'],[386,112,38,'#48f0ff'],[494,116,34,'#ff9848'],[592,118,32,'#ff48c8']]
+ for(const [i,[x,y,r,c]] of neon.entries())glow(g,x,y,r,c,.16+.12*Math.sin(t*2.4+i*1.7))
+ if(!tall){
+  const tx=355+((t*24)%265)
+  glow(g,tx,28,22,'#ffe498',.22)
+ }
+ g.restore()
+}
+
+function neoGeoSunsetMotion(g,tall,seconds){
+ const t=seconds??0,w=tall?120:640
+ g.save()
+ const lanterns=tall?[[24,335],[52,348],[84,332],[102,356]]:[[492,58],[510,55],[586,62],[604,60],[624,62]]
+ for(const [i,[x,y]] of lanterns.entries())glow(g,x,y,tall?14:16,'#ff8c38',.22+.12*Math.sin(t*3.1+i*1.4))
+ const sunX=tall?58:390,y0=tall?310:108,rows=tall?24:18
+ for(let i=0;i<rows;i++){
+  const ry=y0+i*(tall?6:2.4),wave=Math.sin(t*2.5+i*.7)*(2+i*.15)
+  g.fillStyle='rgba(255,196,108,'+(0.22-i*.008).toFixed(2)+')'
+  g.fillRect(sunX-18+wave,ry,36-i*.4,1.2)
+ }
+ glow(g,tall?58:390,tall?230:28,tall?42:54,'#ffbe60',.14+.06*Math.sin(t*1.6))
+ g.restore()
+}
+
+function snesCyberMotion(g,tall,seconds){
+ const t=seconds??0,w=tall?120:640,h=tall?499:154
+ g.save()
+ g.strokeStyle='rgba(150,230,255,0.24)';g.lineWidth=.8
+ for(let i=0;i<40;i++){
+  const x=(i*41+t*44)%w,y=(i*23+t*108)%h
+  g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y+5.5);g.stroke()
+ }
+ const beacons=tall?[[34,265,'#48f0ff'],[88,248,'#ff48b8'],[62,320,'#48f0ff']]:
+  [[322,36,'#ff48b8'],[406,24,'#48f0ff'],[536,30,'#ff48b8'],[584,48,'#48f0ff']]
+ for(const [i,[x,y,c]] of beacons.entries())glow(g,x,y,tall?20:26,c,.16+.14*Math.sin(t*2.8+i*1.9))
+ if(!tall){
+  for(let k=0;k<3;k++){
+   const u=((t*.42+k*.33)%1)
+   const lx=340+u*280,ly=142-Math.sin(u*Math.PI)*18
+   glow(g,lx,ly,12,k%2?'#48f0ff':'#ff4898',.34)
+  }
+ }
+ g.restore()
+}
+
+function snesCastleMotion(g,tall,seconds){
+ const t=seconds??0,w=tall?120:640,h=tall?499:154
+ g.save()
+ glow(g,tall?36:418,tall?248:34,tall?36:44,'#ff9468',.14+.05*Math.sin(t*1.4))
+ const win=tall?[[72,278],[84,296]]:[[492,66],[520,68]]
+ for(const [i,[x,y]] of win.entries())glow(g,x,y,14,'#ffb85c',.20+.10*Math.sin(t*3.8+i*2.1))
+ const ry0=tall?418:130,rows=tall?14:10
+ for(let i=0;i<rows;i++){
+  const ry=ry0+i*(tall?4.5:2.2),wave=Math.sin(t*2.1+i*.8)*(1.6+i*.15)
+  g.fillStyle='rgba(255,190,130,'+(0.24-i*.014).toFixed(2)+')'
+  g.fillRect((tall?36:418)-10+wave,ry,20,1)
+ }
+ for(let i=0;i<14;i++){
+  const fx=(tall?12:240)+((i*53+t*7)%((tall?96:380)))
+  const fy=(tall?340:108)+Math.sin(t*1.9+i*1.3)*(tall?35:16)+(i%3)*7
+  const a=.35+.55*Math.max(0,Math.sin(t*3.2+i*1.7))
+  glow(g,fx,fy,5,'#d8ff88',a*.45)
+  g.fillStyle='rgba(232,255,160,'+a.toFixed(2)+')'
+  g.fillRect(fx,fy,1.5,1.5)
+ }
+ g.restore()
 }
 
  // Game scenes use either a 3 px or 6 px grid. Upscale once so

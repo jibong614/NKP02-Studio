@@ -664,8 +664,12 @@ const moodSeries=[
  {scene:'vinyl',name:'새벽의 LP',side:'right',accent:'#f5b5b3',music:true},
  {scene:'lantern',name:'불빛이 남은 밤',side:'left',accent:'#ffd394',metrics:['CPU TEMP','RAM GB']},
  {scene:'evening',name:'노을빛 전차',side:'right',accent:'#ffb99b',metrics:['FPS','GPU TEMP']},
- {scene:'pages',name:'책장을 넘기는 밤',side:'left',accent:'#e9d0ff',metrics:['RAM GB','GPU']}
-].map(photo=>({...photo,group:'mood'}))
+ {scene:'pages',name:'책장을 넘기는 밤',side:'left',accent:'#e9d0ff',metrics:['RAM GB','GPU']},
+ {scene:'arcadenight',name:'아케이드 나이트',group:'arcade',side:'right',accent:'#48f0ff',metrics:['CPU TEMP','FPS']},
+ {scene:'neogeosunset',name:'네오지오 석양 항구',group:'metro',side:'right',accent:'#ffb85c',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'snescyber',name:'사이버 하이웨이',group:'cyber',side:'right',accent:'#48f0ff',metrics:['FPS','GPU TEMP']},
+ {scene:'snescastle',name:'달빛 고성',group:'fantasy',side:'right',accent:'#e0a8ff',metrics:['CPU TEMP','RAM GB']}
+].map(photo=>({...photo,group:photo.group||'mood'}))
 
 const seasonNames={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}
 const seasonSeries=[
@@ -1133,7 +1137,7 @@ const gameSubjects={
  friends:['pixelCamp','pixelPond','pixelBun','pixelShrine','pixelBath','pixelLagoon']
 }
 const gameGroup=Object.fromEntries(Object.entries(gameSubjects).flatMap(([group,ids])=>ids.map(id=>[id,group])))
-const pixelArtScenes=new Set([...Object.keys(gameGroup),...atlasSeries.map(a=>a.scene),...cuteSeries.map(a=>a.scene)])
+const pixelArtScenes=new Set([...Object.keys(gameGroup),...atlasSeries.map(a=>a.scene),...cuteSeries.map(a=>a.scene),'arcadenight','neogeosunset','snescyber','snescastle'])
 const isPixelArt=t=>!t.image&&pixelArtScenes.has(t.scene)
 const themeFamilies={
  ridge:'설산·산악',metro:'도시',stars:'별·오로라',sea:'바다',
