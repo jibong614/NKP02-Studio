@@ -13,7 +13,7 @@ const layer={toDataURL:()=> 'data:,test'}
 paint=()=>[]
 `+code.slice(start,end)+`
 assert.equal(themes.length,258)
-assert.equal(themes.filter(hasMotion).length,244)
+assert.equal(themes.filter(hasMotion).length,254)
 for(const {scene} of [...atlasSeries,...cuteSeries]){
  assert.equal(themes.filter(t=>t.scene===scene).length,1)
  assert.equal(typeof pixelWorlds.scenes[scene],'function')
@@ -35,11 +35,19 @@ for(const {scene} of liveSeries){
  assert.ok(hasMotion(cleanTheme(themes.find(t=>t.scene===scene))))
  assert.equal(typeof liveArtists[scene],'function')
 }
-for(const t of themes.slice(0,1)){
+for(const t of themes.slice(0,5)){
  assert.equal(hasMotion(cleanTheme({...t,name:'저장한 테마'})),true)
  assert.equal(hasMotion({...t,image:'custom'}),false)
 }
 assert.equal(hasMotion(themes[5]),false)
+const clipTest=cleanTheme({...themes[5],image:'data:image/jpeg;base64,AAAA',clip:'a'.repeat(32),crop:{wide:{x:-1,y:2,z:9},tall:{x:.3,y:.7,z:.2}}})
+assert.equal(hasMotion(clipTest),true)
+assert.equal(clipTest.crop.wide.z,5)
+assert.equal(clipTest.crop.wide.x,0)
+assert.equal(clipTest.crop.wide.y,1)
+assert.equal(clipTest.crop.tall.z,.2)
+assert.equal(cleanTheme({...clipTest,clip:'../external.mp4'}).clip,'')
+assert.equal(hasMotion({...clipTest,clip:''}),false)
 assert.ok(!themes.some(t=>t.name==='레이스 데이'))
 const retired={name:'레이스 데이',id:'keep',bg:'#211126',end:'#66172c',favorite:true,skip:true,duration:75,opacity:100,wide:[],tall:[]}
 const changed=upgradeTheme(retired)
@@ -51,7 +59,8 @@ for(const [id] of essentials){
  const list=themes.filter(t=>t.scene===id)
  assert.equal(list.length,1)
  const item=cleanTheme(list[0])
- assert.equal(hasMotion(item),false)
+ assert.equal(hasMotion(item),true)
+ assert.equal(hasMotion({...item,image:"custom"}),false)
  assert.equal(item.tall.length,list[0].tall.length)
 }
 for(const scene of ['sea','engine1','engine3']){
@@ -71,7 +80,16 @@ assert.equal(cleanPanel({id:'invalid'}),null)
 themes[0].panel=sample
 tick(true)
 assert.ok(sends.includes('demand|1|1'))
-assert.ok(motionTimer)
+assert.ok(animatedTheme)
+assert.ok(sends.includes('motionClock|1'))
+const motionStart=sends.length
+motionFrame()
+assert.equal(sends.at(-1),'motionDone')
+assert.equal(sends.length,motionStart+1)
+motionEnabled=false;tick(true)
+assert.equal(animatedTheme,null)
+assert.ok(sends.includes('motionClock|0'))
+motionEnabled=true;tick(true)
 delete themes[0].panel
 assert.deepEqual(themes.slice(6,10).map(t=>t.scene).join(','),'ridge,metro,stars,sea')
 for(const t of themes){const round=cleanTheme(JSON.parse(JSON.stringify(t)));assert.equal(round.name,t.name);assert.equal(round.scene,t.scene||"");assert.equal(round.wide.length,t.wide.length);assert.ok(round.wide.length&&round.tall.length)}
@@ -109,7 +127,7 @@ assert.equal(reason,'')
 black=true;tick(true);assert.equal(reason,'black');black=false
 assert.equal(hudBlock(-3,true),'focus')
 assert.equal(hudBlock(-2,true),'idle')
-prefs.on=false;tick(true);assert.equal(sends.at(-1),'layer|');assert.equal(motionTimer,0)
+prefs.on=false;tick(true);assert.equal(sends.at(-1),'layer|');assert.equal(animatedTheme,null);motionFrame();assert.equal(sends.at(-1),'motionDone')
 assert.equal(cleanTheme({...themes[0],image:'file:///a'}).image,'')
 console.log('258 themes, import, game, idle, restore, rotation skips, transparency and disable OK')
 `,context)

@@ -1,5 +1,18 @@
 // Korean source text maps to English, Japanese and Simplified Chinese.
 const studioMessages={
+ "사진 추가":["Add photo","写真を追加","添加照片"],
+ "Windows 잠금·절전 시 패널 끄기":["Turn off panel on Windows lock or sleep","Windowsロック・スリープ時にパネルを消灯","Windows 锁屏或睡眠时关闭屏幕"],
+ "GIF · 동영상 추가":["Add GIF or video","GIF・動画を追加","添加 GIF 或视频"],
+ "배경 조정":["Adjust background","背景を調整","调整背景"],
+ "채우기":["Fill","塗りつぶし","填满"],
+ "취소":["Cancel","キャンセル","取消"],
+ "드래그로 이동 · 휠로 확대/축소 · 가로와 세로는 따로 저장됩니다. 위젯을 옮기려면 배경 조정을 끄세요.":["Drag to pan and scroll to zoom. Each orientation is saved separately. Turn off Adjust background to move widgets.","ドラッグで移動、ホイールで拡大縮小。縦と横の設定は別々に保存されます。ウィジェットを動かすには背景調整をオフにします。","拖动平移，滚轮缩放。横竖屏分别保存。关闭背景调整后可移动组件。"],
+ "배경 최적화 중…":["Optimizing background…","背景を最適化中…","正在优化背景…"],
+ "사진 최적화 완료":["Photo optimized","写真を最適化しました","照片优化完成"],
+ "첫 장면 저장 완료":["First frame saved","先頭フレームを保存しました","已保存首帧"],
+ "영상을 열 수 없어 첫 장면을 표시합니다.":["Video unavailable. Showing the first frame.","動画を開けないため先頭フレームを表示します。","无法打开视频，显示首帧。"],
+ "압축 후 96MB를 넘습니다. 짧은 영상을 선택하세요.":["Over 96 MB after compression. Choose a shorter video.","圧縮後も96 MBを超えます。短い動画を選んでください。","压缩后仍超过 96 MB，请选择较短的视频。"],
+ "변환 실패 · GIF 또는 동영상 형식과 FFmpeg 설치를 확인하세요.":["Conversion failed. Check the format and FFmpeg installation.","変換できません。形式とFFmpegのインストールを確認してください。","转换失败，请检查文件格式和 FFmpeg 安装。"],
  "색상 선택":["Pick a color","色を選択","选择颜色"],
  "3자리 또는 6자리 HEX 코드를 입력하세요.":["Enter a 3- or 6-digit hex code.","3桁または6桁のHEXコードを入力してください。","请输入 3 位或 6 位十六进制颜色代码。"],
  "화이트":["White","ホワイト","白色"],

@@ -68,6 +68,38 @@ partial class App:Form{ Hud hud;
  DateTime retryAt;
  System.Threading.EventWaitHandle open,exit;
  Timer monitor=new Timer{Interval=1500};
+ // A minimized WebView can throttle JS timers. Keep the animation clock on
+ // the WinForms thread and allow only one outstanding request per page.
+ readonly Timer motionClock=new Timer{Interval=125};
+ bool motionPending;
+ readonly Stopwatch motionSample=new Stopwatch();
+ int updatedLayers, sentFrames;
+ string motionState;
+ void MeasureMotion(){
+  string state=!Visible?"tray":WindowState==FormWindowState.Minimized?"minimized":"window";
+  if(state!=motionState||motionSample.ElapsedMilliseconds>=30000){
+   if(motionSample.ElapsedMilliseconds>=1000){
+    double elapsed=motionSample.Elapsed.TotalSeconds;
+    StudioLog.Write(String.Format("motion.sample state={0} seconds={1:F1} layers/s={2:F1} sent/s={3:F1}",
+      motionState,elapsed,updatedLayers/elapsed,sentFrames/elapsed));
+   }
+   motionState=state;
+   updatedLayers=sentFrames=0;
+   motionSample.Restart();
+  }
+ }
+ void RequestMotionFrame(){
+  if(closing||EffectiveBlackout||ui.CoreWebView2==null)return;
+  MeasureMotion();
+  if(motionPending)return;
+  motionPending=true;
+  try{Post("motionFrame");}
+  catch(Exception ex){
+   motionPending=false;
+   motionClock.Stop();
+   StudioLog.Error("motion.request",ex);
+  }
+ }
  const string ExitEvent="Local\\NKP02StudioExit";
  const string OpenEvent="Local\\NKP02StudioShow";
  // Only register shortcuts for saved slots. The tray uses the same activation path.
@@ -147,7 +179,10 @@ partial class App:Form{ Hud hud;
  App(bool start){
   open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,OpenEvent);
   exit=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,ExitEvent);
+ motionClock.Tick+=(s,e)=>RequestMotionFrame();
  monitor.Tick+=(s,e)=>Maintain();monitor.Start();
+ Microsoft.Win32.SystemEvents.SessionSwitch+=OnSessionSwitch;
+ Microsoft.Win32.SystemEvents.PowerModeChanged+=OnPowerModeChanged;
  hud=new Hud(Post);startup=start;if(start){Opacity=0;ShowInTaskbar=false;}Text="NKP02 Studio";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1220,878);MinimumSize=new Size(990,700);
  BackColor=Color.FromArgb(15,18,26);ui.DefaultBackgroundColor=BackColor;ui.Dock=DockStyle.Fill;Controls.Add(ui);
  windowIcon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -176,7 +211,9 @@ partial class App:Form{ Hud hud;
  const string browserArgs="--disable-gpu --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
  env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,"profile"),new CoreWebView2EnvironmentOptions(browserArgs));
  await Init(ui,"ui");
+ BindClips(ui.CoreWebView2);
  await ui.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.windowsLanguage='"+StudioLanguage.Windows+"';window.studioVersion='"+StudioVersion.Label+"';");
+ ui.CoreWebView2.NavigationStarting+=(sender,args)=>{motionClock.Stop();motionPending=false;};
  ui.CoreWebView2.WebMessageReceived+=(o,a)=>{if(a.Source.StartsWith("https://studio.local/"))Command(a.TryGetWebMessageAsString());};
  ui.Source=new Uri("https://studio.local/index.html");
   StudioLog.Write("webview.initialized");
@@ -200,7 +237,11 @@ partial class App:Form{ Hud hud;
   " source="+src+" connected="+(panel!=null));
  closing=true;
  updateCancellation.Cancel();
+ if(clipJob!=null)clipJob.Cancel();
  ReleasePresetKeys();
+ Microsoft.Win32.SystemEvents.SessionSwitch-=OnSessionSwitch;
+ Microsoft.Win32.SystemEvents.PowerModeChanged-=OnPowerModeChanged;
+ motionClock.Dispose();
  monitor.Stop();
  timer.Stop();
  // Clear resets the source. Restore the desktop before clearing it, without saving a new source.
@@ -243,7 +284,7 @@ partial class App:Form{ Hud hud;
  void Stop(){if(panel!=null){panel.Dispose();panel=null;}Post("off");}
  void Toggle(){wantsSend=!wantsSend;Post("sending|"+(wantsSend?"1":"0"));if(!wantsSend){Stop();return;}Connect();} void Connect(){
  if(panel!=null){Post("backlight|"+(panel.HasBacklight?"1":"0"));Post("on|"+panel.port.PortName);return;}
- try{panel=new PanelLink();panel.Identify();panel.Backlight(blackout?0:light);Post("backlight|"+(panel.HasBacklight?"1":"0"));frames=0;stats.Restart();Post("on|"+panel.port.PortName);timer.Start();RequestFrame();}
+ try{panel=new PanelLink();panel.Identify();panel.Backlight(EffectiveBlackout?0:light);Post("backlight|"+(panel.HasBacklight?"1":"0"));frames=0;stats.Restart();Post("on|"+panel.port.PortName);timer.Start();RequestFrame();}
  catch(UnauthorizedAccessException ex){StudioLog.Error("device.connect",ex);Stop();Alert("COM 포트를 사용 중입니다. 기존 Live 또는 NACODEX를 종료하세요.");}
  catch(Exception e){StudioLog.Error("device.connect",e);Stop();Alert(e.Message);}}
  static Screen Extended(){return Screen.AllScreens.FirstOrDefault(m=>!m.Primary&&Direction.Supported(m.Bounds.Width,m.Bounds.Height));}
@@ -360,8 +401,21 @@ partial class App:Form{ Hud hud;
  case "checkUpdate":CheckForUpdates();return;
  case "installUpdate":InstallUpdate();return;
  case "language":SetLanguage(a[1]);break;
- case "light":if(blackout!=(a[2]=="1")){frames=0;stats.Restart();}light=Math.Max(1,Math.Min(100,int.Parse(a[1])));blackout=a[2]=="1";compat=a[3]=="1";Pace();timer.Start();SendLevel();break;
- case "layer":SetScene(a[1],a.Length>2&&a[2]=="1",a.Length>3&&a[3]=="1");break;
+ case "light":
+  bool wasOff=EffectiveBlackout;
+  light=Math.Max(1,Math.Min(100,int.Parse(a[1])));blackout=a[2]=="1";compat=a[3]=="1";
+  if(a.Length>4)lockAutoOff=a[4]=="1";
+  if(wasOff!=EffectiveBlackout){frames=0;stats.Restart();if(!EffectiveBlackout&&panel!=null)panel.ResetFrameCache();}
+  Pace();timer.Start();SendLevel();break;
+ case "motionClock":
+  motionClock.Enabled=a[1]=="1";
+  if(!motionClock.Enabled){motionSample.Reset();motionState=null;}
+  return;
+ case "motionDone":motionPending=false;return;
+ case "layer":
+  SetScene(a[1],a.Length>2&&a[2]=="1",a.Length>3&&a[3]=="1");
+  if(motionClock.Enabled&&a[1].Length>0)updatedLayers++;
+  break;
  case "demand":hud.Demand(a[1]=="1",a[2]=="1");break;
  case "boot":Startup(a.Length==1?(bool?)null:a[1]=="1",a.Length>2?int.Parse(a[2]):0);return;
  case "mixer":Mixer();return;
@@ -370,6 +424,10 @@ partial class App:Form{ Hud hud;
  case "audio":Audio(a[1]=="1");return;case "song":ReadSong();return;
  case "specs":Specs();return;
  case "retry":RetryLink();break;
+ case "chooseClip":await ChooseClip();return;
+ case "cancelClip":if(clipJob!=null)clipJob.Cancel();return;
+ case "discardClip":if(a.Length>1&&ClipId(a[1])&&Directory.Exists(ClipDir))try{File.Delete(ClipPath(a[1]));}catch(IOException){}return;
+ case "exportClip":SnapshotTheme(raw.Substring(a[0].Length+a[1].Length+2),a[1]);return;
  case "export":SnapshotTheme(raw.Substring(7));return;
  case "import":ImportTheme();return;
  case "sidePanel":SetSidePanel(a);break;
@@ -494,7 +552,7 @@ partial class App:Form{ Hud hud;
    previous.Dispose();
  }
  DrawSidePanel(last);
- Rectangle hudBounds=hud.Draw(last,blackout||hideHud,SourceBounds(last.Size).Size);Compose(last);if(panel!=null&&!(panel.HasBacklight&&blackout)){panel.Send(last,(tall?0:1)+((flip^reverse)?2:0));frames++;sentAt=DateTime.Now;
+ Rectangle hudBounds=hud.Draw(last,EffectiveBlackout||hideHud,SourceBounds(last.Size).Size);Compose(last);if(panel!=null&&!(panel.HasBacklight&&EffectiveBlackout)){if(panel.Send(last,(tall?0:1)+((flip^reverse)?2:0))){frames++;if(motionClock.Enabled)sentFrames++;sentAt=DateTime.Now;}if(panel.Congested){bool logged=congestedUntil<=DateTime.UtcNow;congestedUntil=DateTime.UtcNow.AddSeconds(8);Pace();if(logged)StudioLog.Write("link.congested bytes="+panel.bytes);}
  if(stats.ElapsedMilliseconds>=1000){Post("stats|"+(frames/stats.Elapsed.TotalSeconds).ToString("F1")+"|"+(panel.bytes/1024)+"|"+panel.port.PortName);stats.Restart();frames=0;}}
  if(Visible&&WindowState!=FormWindowState.Minimized&&(priority||preview.ElapsedMilliseconds>=33)){
  ReportHudBounds(hudBounds,last.Size);

@@ -253,7 +253,7 @@ const animalSeries=[
  {scene:'kitty',group:'cats',name:'창가의 고양이',accent:'#925019',base:'#e7d9c7',side:'left',wide:[525,2050,31],tall:[0,1771,208],metrics:['CPU TEMP','GPU TEMP']},
  {scene:'dog',group:'dogs',name:'꽃밭의 친구들',accent:'#ffdfab',base:'#354b2a',side:'right',wide:[133,1220,162],tall:[.5,1370,132],metrics:['CPU','GPU','RAM']},
  {scene:'fox',group:'wildlife',name:'숲속의 여우',accent:'#ffc68e',base:'#261f1a',side:'left',wide:[0,1270,198],tall:[.45,1050,23],metrics:['CPU','GPU']},
- {scene:'tiger',group:'wildlife',name:'검은 밤의 호랑이',accent:'#ffc472',base:'#000000',side:'right',wide:[0,1488,95],tall:[.64,1460,18],metrics:['FPS','GPU TEMP','GPU W']},
+ {scene:'tiger',habitat:'wild5-sky',group:'wildlife',name:'검은 밤의 호랑이',accent:'#ffc472',base:'#000000',side:'right',wide:[0,1488,95],tall:[.64,1460,18],metrics:['FPS','GPU TEMP','GPU W']},
  {scene:'panda',group:'wildlife',name:'대나무 숲의 판다',accent:'#cff8da',base:'#252e29',side:'left',wide:[540,2010,62],tall:[0,1920,150],metrics:['RAM','DISK %']},
  {scene:'parrot',group:'wildlife',name:'열매와 앵무새',accent:'#91fff0',base:'#092024',side:'right',wide:[0,1438,167],tall:[.52,1510,91],metrics:['DOWN','UP']}
 ]
@@ -290,7 +290,7 @@ const animalPhotos=[
  ['wild7','얼음 위 펭귄','right',0.55,0.5,1,0.64,[0.07,0.93],[0.01,0.29]],
  ['wild8','풀숲의 치타','right',0.54,0.5,1,1,[0.16,0.89],[0.04,0.65]],
  ['wild9','물가의 물총새','left',0.58,0.5,1,0.61,[0.09,0.91],[0.05,0.49]],
- ['wild10','먼지 속 코끼리','right',0.52,0.5,1,0.95,[0.13,0.95],[0.02,0.52]]
+ ['wild10','먼지 속 코끼리','right',0.52,0.5,1,0.95,[0.46,1],[0.02,0.52]]
 ].map(([scene,name,side,x,y,height,width,land,sky],i)=>({
  scene,name,side,group:Object.keys(animalCollections)[Math.floor(i/10)],
  land,sky,focus:{x,y,height,width},accent:['#ffdaa8','#a9e7ff','#ccf4cd','#ffcedf','#f5e7bb'][i%5],
@@ -378,6 +378,65 @@ function animalTheme(photo){
 }
 // Use the matching portion of the landscape. The vertical extension ends
 // above the horizon, while the horizontal view includes the ground or sill.
+// Continue the colour of each row (column in portrait) into the landscape.
+// Measure only the outer margin. Preserve the detail in the extension and
+// gradually relax the correction as we get further away from the photograph.
+function matchHabitat(ctx,fill,tall,left,overlap,scene){
+ const {width:w,height:h}=fill.canvas
+ const length=tall?h:w
+ const depth=Math.min(length,tall?445:410)
+ const ox=tall||left?0:w-depth,oy=tall?h-depth:0
+ const image=fill.getImageData(ox,oy,tall?w:depth,tall?depth:h)
+ const dst=image.data
+ const n=Math.floor(overlap)
+ const src=ctx.getImageData(tall?0:left?ctx.canvas.width-w:w-n,tall?h-n:0,tall?w:n,tall?n:h).data
+ const count=tall?w:h
+ // Sample the local backdrop along the fade too, so a changing skyline
+ // does not carry a single colour offset across the whole transition.
+ const blur=document.createElement('canvas')
+ blur.width=tall?36:14;blur.height=tall?14:36
+ const bg=blur.getContext('2d')
+ bg.imageSmoothingQuality='high'
+ bg.drawImage(fill.canvas,ox,oy,image.width,image.height,0,0,blur.width,blur.height)
+ const surface=document.createElement('canvas')
+ surface.width=image.width;surface.height=image.height
+ const sample=surface.getContext('2d')
+ sample.drawImage(blur,0,0,image.width,image.height)
+ const grid=sample.getImageData(0,0,image.width,image.height).data
+ const border=new Float32Array(count*3)
+ const index=(i,j,d)=>4*(tall?(d-1-j)*w+i:i*d+(left?j:d-1-j))
+ const lo=Math.floor(.52*n),hi=Math.floor(.94*n)
+ for(let i=0;i<count;i++){
+  for(let j=lo;j<hi;j++){
+   const a=index(i,j,n)
+   for(let c=0;c<3;c++)border[3*i+c]+=src[a+c]/(hi-lo)
+  }
+ }
+ const smooth=v=>v*v*(3-2*v)
+ const gain=new Float32Array(depth)
+ for(let j=0;j<depth;j++)gain[j]=1-smooth(clamp((j-.62*n)/(depth-.62*n),0,1))
+ for(let i=0;i<count;i++){
+  const near=[0,0,0],far=[0,0,0]
+  for(let k=-70;k<=70;k++){
+   const row=clamp(i+k,0,count-1)*3
+   for(let c=0;c<3;c++){
+    if(Math.abs(k)<13)near[c]+=border[row+c]*(13-Math.abs(k))/169
+    far[c]+=border[row+c]*(71-Math.abs(k))/5041
+   }
+  }
+  for(let j=0;j<depth;j++){
+   const a=index(i,j,depth)
+   const detail=tall||scene==='cat10' ? .4*(1-smooth(clamp((j-.35*n)/n,0,1))):gain[j]**5
+   for(let c=0;c<3;c++){
+    const local=grid[a+c]
+    const correction=far[c]+(near[c]-far[c])*detail-local
+    dst[a+c]+=clamp(correction,-118,118)*gain[j]*(scene==='cat6'&&!tall ? .52 : tall ? .77 : .91)
+   }
+  }
+ }
+ fill.putImageData(image,ox,oy)
+}
+
 function extendAnimal(fill,extension,photo,tall){
  const {width,height}=fill.canvas
  const left=photo.side==='left'
@@ -507,8 +566,8 @@ function animalBackground(g,photo,tall,plain){
  let frame=animalFrames.get(frameKey)
  if(!frame){
   const original=picture('scenery/'+scene+'.jpg')
-  const extension=scene==='tiger'?null:picture('scenery/'+(photo.focus?scene+'-sky':key)+'.jpg')
-  if(!original||(!extension&&scene!=='tiger'))return
+  const extension=picture('scenery/'+(photo.habitat||(photo.focus?scene+'-sky':key))+'.jpg')
+  if(!original||!extension)return
   const w=tall?462:1920,h=tall?1920:462
   frame=document.createElement('canvas')
   frame.width=w;frame.height=h
@@ -523,8 +582,8 @@ function animalBackground(g,photo,tall,plain){
   const top=focus?clamp(focus.y*ph-h/2,0,ph-h):photo.wide[0]*scale
   const x=tall?-position:left?0:w-pw
   const y=tall?h-ph:-top
-  const fade=focus?Math.min(ph*.17,170):photo.tall[2]
-  const overlap=focus?Math.min(pw*.16,135):photo.wide[2]
+  const fade=focus?Math.min(ph*.14,140):photo.tall[2]
+  const overlap=focus?Math.min(pw*.18,145):photo.wide[2]
   const edge=tall?y+fade:left?pw-overlap:x+overlap
   ctx.fillStyle=base
   ctx.fillRect(0,0,w,h)
@@ -538,18 +597,39 @@ function animalBackground(g,photo,tall,plain){
    const fill=area.getContext('2d')
    if(focus){
     extendAnimal(fill,extension,photo,tall)
-    softenEdge(fill,original,tall,left,x,y,scale,overlap)
-   }else if(!extension){
-    fill.fillStyle=base
-    fill.fillRect(0,0,area.width,area.height)
+    matchHabitat(ctx,fill,tall,left,tall?fade:overlap,scene)
+   }else if(scene==='tiger'){
+    const aw=area.width,ah=area.height
+    const scale=Math.max(aw/extension.width,ah/extension.height)
+    const sw=aw/scale,sh=ah/scale
+    fill.drawImage(extension,(extension.width-sw)*.28,(extension.height-sh)*.5,sw,sh,0,0,aw,ah)
+    const night=fill.createLinearGradient(0,0,tall?0:aw,tall?ah:0)
+    night.addColorStop(0,'#0004108c')
+    night.addColorStop(.55,'#01050c55')
+    night.addColorStop(1,'#000000')
+    fill.fillStyle=night
+    fill.fillRect(0,0,aw,ah)
    }else if(scene==='kitty'&&!tall){
     // Match the sill at the edge of the original frame.
     fill.drawImage(extension,0,0,extension.width,596,0,0,area.width,area.height)
    }else if(scene==='dog'&&tall){
     fill.drawImage(extension,0,0,extension.width,extension.height*.67,0,0,area.width,area.height)
    }else fill.drawImage(extension,0,0,area.width,area.height)
+   if(!focus&&scene!=='tiger')matchHabitat(ctx,fill,tall,left,tall?fade:overlap,scene)
    fadeExtension(fill,tall,left,tall?fade:overlap)
    ctx.drawImage(area,left&&!tall?w-area.width:0,0)
+  }
+  if(scene==='wild6'&&!tall){
+   // The squirrel sits on a sunlit rail. Continue its top and shadow in perspective.
+   ctx.save()
+   const rail=ctx.createLinearGradient(0,331,0,353)
+   for(const [p,color] of [[0,'#fff2c800'],[.18,'#ffffed'],[.35,'#fffce2'],[.46,'#bda97f'],[.78,'#95815d'],[1,'#47392100']])rail.addColorStop(p,color)
+   ctx.fillStyle=rail
+   for(let i=549;i<w;i+=2){
+    ctx.globalAlpha=Math.min(1,(i-549)/90)*Math.exp(-(i-549)/360)
+    ctx.fillRect(i,331,2,22)
+   }
+   ctx.restore()
   }
   if(!plain&&!focus&&scene!=='kitty'&&scene!=='tiger'){
    const shade=ctx.createLinearGradient(0,0,tall?0:w,tall?h:0)

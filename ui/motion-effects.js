@@ -4022,13 +4022,9 @@ function windowCat(g,tall,t){
   g.fillRect(0,102,120,199)
  }
  flowingTexture(g,'curtain',area,t*.29,tall?1.8:4.3)
- const [cx,cy]=tall?[47,233]:[312,78]
- const pulse=.5+.5*Math.sin(t*.74)
- glow(g,cx,cy,tall?68:129,'#ffd598',.12+.42*pulse)
- const [sx,sy]=tall?[83,302]:[489,105]
- glow(g,sx,sy,tall?40:84,'#ffddb2',.11+.32*(1-pulse))
  sunFlecks(g,t,tall?[0,79,85,251]:area,'#ffecc7')
  pollen(g,t,tall?[3,247,99,115]:[141,33,240,106])
+ habitatRain(g,tall,t,147,622,true)
 }
 
 // Bend small patches of the original photograph around the root of a stem.
@@ -4054,18 +4050,18 @@ function flowerDogs(g,tall,t){
  for(const [i,area] of flowers.entries())bendPatch(g,'dog-flower'+i,area,t+i,2.6)
  const [x,y]=tall?[60,346]:[357,77]
  canopyShadow(g,x,y,tall?60:153,65,t)
- const [cx,cy]=tall?[69,411]:[420,88]
- glow(g,cx,cy,59,'#ffe58b',.1+.29*Math.sin(t*.83)**2)
+
+ seedFlight(g,tall,t,45,411)
 }
 
 function fieldFox(g,tall,t){
  const grass=tall?[[8,283,48,66],[61,294,49,57]]:
   [[193,1,91,68],[289,15,87,75],[409,18,89,66]]
  for(const [i,area] of grass.entries())bendPatch(g,'fox-grass'+i,area,t+i*1.2,3.2)
- const [x,y]=tall?[52,325]:[323,49]
- glow(g,x,y,64,'#ffbe6d',.09+.29*Math.sin(t*.69)**2)
  const [cx,cy]=tall?[72,286]:[448,82]
  canopyShadow(g,cx,cy,tall?57:138,47,t*.8)
+ mistBank(g,tall?55:370,tall?331:98,tall?71:147,41,t*1.3,false,[218,175,114])
+ windLeaves(g,tall,t,194,623,'gold')
 }
 
 // Extract the original highlights once. Light can then travel over the texture
@@ -4141,16 +4137,15 @@ function nightTiger(g,tall,t){
  g.globalAlpha=.6
  mistBank(g,x+Math.sin(t*.5)*17,y,tall?73:108,29,t*1.2,false,[95,124,151])
  g.restore()
- const [fx,fy]=tall?[44,468]:[513,135]
- glow(g,fx,fy,36,'#ffb058',.08+.17*Math.sin(t*.91)**2)
+
+ mistBank(g,tall?52:307,tall?303:121,tall?84:226,47,t*1.25,false,[118,151,173])
 }
 
 function bambooPanda(g,tall,t){
- const area=tall?[6,147,114,204]:[195,4,398,134]
  mistBank(g,tall?66:374,tall?233:80,tall?74:158,42,t*.85,false)
- falling(g,t*.7,area,12,'leaf')
  if(tall)flowingTexture(g,'panda-bamboo',[84,1,36,222],t*.31,2)
  else flowingTexture(g,'panda-bamboo',[155,0,147,42],t*.31,2.4)
+ windLeaves(g,tall,t*.78,183,612)
 }
 
 function fruitParrot(g,tall,t){
@@ -4159,8 +4154,7 @@ function fruitParrot(g,tall,t){
  for(const [i,area] of berries.entries())bendPatch(g,'parrot-berries'+i,area,t+1.2*i,2.4,true)
  const [x,y]=tall?[48,294]:[368,76]
  canopyShadow(g,x,y,tall?59:149,68,t)
- const [cx,cy]=tall?[37,379]:[503,21]
- glow(g,cx,cy,27,'#ffb491',.11+.32*Math.sin(t*.88)**2)
+ habitatRain(g,tall,t,12,445)
 }
 
 function siamese(g,tall,t){
@@ -4168,8 +4162,9 @@ function siamese(g,tall,t){
   [[103,25,79,97],[192,27,71,87],[287,21,81,87]]
  for(const [i,area] of grass.entries())bendPatch(g,'siamese-grass'+i,area,t+1.3*i,3.4)
  const [x,y]=tall?[67,330]:[408,62]
- glow(g,x,y,70,'#d9fca5',.1+.3*Math.sin(t*.94)**2)
  canopyShadow(g,x,y,tall?57:149,64,t*.8)
+ if(!tall)meadowWind(g,t,12,405,false)
+ seedFlight(g,tall,t,54,441)
 }
 
 function grayCat(g,tall,t){
@@ -4180,6 +4175,7 @@ function grayCat(g,tall,t){
  canopyShadow(g,tall?88:309,tall?349:83,tall?38:154,51,t)
  const bokeh=tall?[72,342,48,65]:[134,3,394,82]
  sweepLight(g,'cat-tree-filter'+tall,bokeh,t*.71,'gold',.21,28,true)
+ seedFlight(g,tall,t,145,620)
 }
 
 function wallCat(g,tall,t){
@@ -4187,10 +4183,8 @@ function wallCat(g,tall,t){
  bendPatch(g,'wall-cat-leaves',leaves,t,3.7,true)
  const [x,y]=tall?[49,278]:[294,58]
  canopyShadow(g,x,y,tall?58:125,54,t)
- const [cx,cy]=tall?[36,347]:[415,93]
- glow(g,cx,cy,49,'#b9d693',.09+.29*Math.sin(t*.86)**2)
- const [fx,fy]=tall?[78,299]:[188,33]
- glow(g,fx,fy,46,'#86cfba',.09+.29*Math.cos(t*.77)**2)
+ habitatRain(g,tall,t,8,516)
+ if(!tall)for(let i=0;i<5;i++)waterRings(g,90+86*i,122+i%3*11,t+i*.74,14)
 }
 
 function whiteCat(g,tall,t){
@@ -4198,38 +4192,38 @@ function whiteCat(g,tall,t){
  sweepLight(g,tall?'white-cat-tall':'white-cat-wide',area,t,'foliage',.46,57)
  const [cx,cy]=tall?[59,233]:[295,57]
  canopyShadow(g,cx,cy,tall?62:155,61,t)
- const [x,y]=tall?[88,352]:[118,51]
- glow(g,x,y,44,'#e5ffb8',.09+.32*Math.cos(t*.8)**2)
+ windLeaves(g,tall,t,150,645)
 }
 
 function tabbyWindow(g,tall,t){
  // The petals pass behind the mullions and over the distant blossom trees.
  const panes=tall?[[0,184,120,166]]:[[1,0,77,119],[113,0,281,119]]
  for(const [i,area] of panes.entries())falling(g,t*.93+i,area,tall?22:i?19:6,'petal')
- const [x,y]=tall?[68,330]:[407,48]
- glow(g,x,y,62,'#ffceb7',.12+.26*Math.sin(t*.82)**2)
  const [fx,fy]=tall?[34,321]:[267,94]
  canopyShadow(g,fx,fy,tall?62:138,57,t)
+ g.save()
+ if(!tall)clipArea(g,113,0,281,119)
+ windLeaves(g,tall,t*.86,113,393,'pink')
+ g.restore()
 }
 
 function pumpkinCat(g,tall,t){
- const [x,y]=tall?[41,455]:[511,135]
- glow(g,x,y,27,'#ffbd68',.11+.23*Math.sin(t*.93)**2)
  // A curtain shadow passes across the bright window, stopping before the cat.
  const [wx0,wy0,ww,wh]=tall?[0,228,120,141]:[299,0,184,154]
  const shift=Math.sin(t*.62)*ww*.16
- const gradient=g.createLinearGradient(wx0+shift,wy0,wx0+ww+shift,wy0+wh*.2)
+ g.save()
+ g.translate(wx0+ww*.5+shift,wy0+wh*.5)
+ g.scale(ww*.56,wh*.67)
+ const gradient=g.createRadialGradient(0,0,0,0,0,1)
  gradient.addColorStop(0,'#80684e00')
  gradient.addColorStop(.45,'#80684e44')
  gradient.addColorStop(1,'#80684e00')
  g.fillStyle=gradient
- g.fillRect(wx0,wy0,ww,wh)
+ g.fillRect(-1,-1,2,2)
+ g.restore()
  const [wx,wy]=tall?[56,266]:[307,54]
  canopyShadow(g,wx,wy,tall?64:152,71,t)
- const [cx,cy]=tall?[76,338]:[415,58]
- glow(g,cx,cy,74,'#ffe5b7',.12+.28*Math.sin(t*.71)**2)
- const [fx,fy]=tall?[51,330]:[393,88]
- glow(g,fx,fy,35,'#d2e6ff',.07+.21*Math.cos(t*.81)**2)
+ habitatRain(g,tall,t,5,401,true)
 }
 
 function grassCat(g,tall,t){
@@ -4237,8 +4231,9 @@ function grassCat(g,tall,t){
   [[141,18,82,116],[244,14,85,108],[354,33,105,83]]
  for(const [i,area] of grass.entries())bendPatch(g,'black-cat-grass'+i,area,t+i*1.3,3.5)
  const [x,y]=tall?[61,291]:[317,81]
- glow(g,x,y,68,'#dae67c',.09+.26*Math.sin(t*.79)**2)
  canopyShadow(g,x,y,tall?64:119,59,t)
+ if(!tall)meadowWind(g,t,136,623,false)
+ seedFlight(g,tall,t,144,602)
 }
 
 function yawningCat(g,tall,t){
@@ -4246,18 +4241,18 @@ function yawningCat(g,tall,t){
  bendPatch(g,'autumn-stems',area,t,3.1)
  const [cx,cy]=tall?[57,312]:[337,89]
  canopyShadow(g,cx,cy,tall?65:137,53,t*.85)
- const [x,y]=tall?[88,268]:[432,39]
- glow(g,x,y,55,'#ffd774',.1+.3*Math.sin(t*.8)**2)
- falling(g,t*.69,tall?[3,237,116,65]:[244,0,213,108],6,'leaf')
+
+ seedFlight(g,tall,t,35,455)
+ windLeaves(g,tall,t,23,491,'gold')
 }
 
 function sleepingCat(g,tall,t){
  const area=tall?[1,279,117,117]:[217,0,381,126]
  sweepLight(g,tall?'sleeping-cat-tall':'sleeping-cat-wide',area,t,'foliage',.2,43)
- const [x,y]=tall?[85,404]:[191,33]
- glow(g,x,y,54,'#ffcd7b',.13+.33*Math.sin(t*.79)**2)
  const [cx,cy]=tall?[53,355]:[334,71]
  canopyShadow(g,cx,cy,tall?57:126,47,t)
+ seedFlight(g,tall,t,249,620)
+ if(!tall)meadowWind(g,t,271,625,false)
 }
 
 function grassDog(g,tall,t){
@@ -4265,18 +4260,18 @@ function grassDog(g,tall,t){
  flowingTexture(g,'dog-grass-tips',area,t*.34,2.6)
  const [cx,cy]=tall?[65,319]:[312,102]
  canopyShadow(g,cx,cy,tall?67:171,43,t)
- const [x,y]=tall?[45,336]:[416,69]
- glow(g,x,y,53,'#ffe599',.14+.34*Math.cos(t*.86)**2)
+
+ if(!tall)meadowWind(g,t,8,444,true)
+ seedFlight(g,tall,t,7,456)
 }
 
 function forestDog(g,tall,t){
  const fronds=tall?[[0,262,56,84],[54,266,65,92]]:
   [[224,22,112,71],[342,49,135,64],[490,72,124,81]]
  for(const [i,area] of fronds.entries())bendPatch(g,'fern'+i,area,t+i*.97,3.2,true)
- const [x,y]=tall?[65,292]:[353,53]
- glow(g,x,y,57,'#8be1ab',.09+.28*Math.sin(t*.78)**2)
  const [cx,cy]=tall?[41,355]:[426,89]
  mistBank(g,cx,cy,tall?65:136,28,t*.85,false,[113,175,169])
+ habitatRain(g,tall,t,185,640)
 }
 
 // A short burst of powder disperses from the running dog's paws.
@@ -4292,8 +4287,8 @@ function snowDog(g,tall,t){
   g.fillRect(dx,dy,1.2,1.5)
  }
  mistBank(g,x-26,y-6,41,18,t*1.66,false)
- const [cx,cy]=tall?[68,316]:[363,38]
- glow(g,cx,cy,72,'#ffcc88',.09+.29*Math.sin(t*.71)**2)
+
+ snowGust(g,tall,t,4,493)
 }
 
 function retriever(g,tall,t){
@@ -4302,48 +4297,157 @@ function retriever(g,tall,t){
  const trees=tall?[0,290,110,63]:[104,0,214,57]
  bendPatch(g,'park-trees'+tall,trees,t*.84,3.4,true)
  canopyShadow(g,tall?94:315,tall?436:119,tall?42:169,41,t*.91)
+ seedFlight(g,tall,t,129,617)
 }
 
-function pomeranian(g,tall,t){
- // Moving foliage outside the window breaks up the light on the studio wall.
- const [x,y]=tall?[60,243]:[362,71]
- const shift=Math.sin(t*.53)*(tall?13:43)
- const width=tall?68:158,height=tall?111:95
+// Natural motion uses the negative space of each crop. Positions are in the
+// same preview units as localEffect, so the foreground never pans with the wind.
+function meadowWind(g,t,start,end,straw){
  g.save()
- g.translate(x+shift,y)
- g.rotate(-.24)
- g.scale(width,height)
- const light=g.createRadialGradient(0,0,0,0,0,1)
- light.addColorStop(0,'#ffca8759')
- light.addColorStop(.65,'#ffaf6034')
- light.addColorStop(1,'#ffbb7300')
- g.fillStyle=light
- g.fillRect(-1,-1,2,2)
- for(let i=0;i<9;i++){
-  const a=i*2.47
-  const dx=Math.sin(a)*.54+.13*Math.sin(t*.93+i)
-  const dy=Math.cos(a)*.49+.07*Math.cos(t*.64+i)
+ const colors=straw?['#d3a15f','#f2d994','#baa265']:['#b9c880','#819e50','#f1e7aa']
+ const count=63
+ const base=155
+ for(let i=0;i<count;i++){
+  const s=(i*.618034)%1,x=start+(end-start)*s
+  const wind=Math.sin(t*1.27-x*.023)+.42*Math.sin(t*2.1-x*.042)
+  const h=(14+29*(.5+.5*Math.sin(i*37)))
+  const dx=h*(.18+.23*wind+.3*Math.sin(i*9))
+  g.globalAlpha=.37*Math.min(1,s*9,(1-s)*9)
+  g.lineWidth=.42
+  g.strokeStyle=colors[i%3]
+  g.beginPath()
+  g.moveTo(x,base)
+  g.quadraticCurveTo(x+dx*.15,base-h*.62,x+dx,base-h)
+  g.stroke()
+  if(i%3)continue
   g.save()
-  g.translate(dx,dy)
-  g.rotate(a+.32*Math.sin(t*.64+i))
-  g.scale(.16,.33)
-  const leaf=g.createRadialGradient(0,0,0,0,0,1)
-  leaf.addColorStop(0,'#21140660')
-  leaf.addColorStop(.55,'#21140640')
-  leaf.addColorStop(1,'#21140600')
-  g.fillStyle=leaf
-  g.fillRect(-1,-1,2,2)
+  g.translate(x+dx,base-h)
+  g.rotate(Math.atan2(dx*1.7,h*.76))
+  g.fillStyle=colors[2]
+  for(let j=0;j<9;j++){
+   g.beginPath()
+   g.ellipse(j%2?.65:-.65,-j*.85,.42,1.7,j%2?.44:-.44,0,Math.PI*2)
+   g.fill()
+  }
   g.restore()
  }
  g.restore()
- const [fx,fy]=tall?[62,475]:[401,140]
+}
+
+function seedFlight(g,tall,t,start,end){
+ const [x,y,w,h]=tall?[0,175,120,174]:[start,15,end-start,116]
+ for(let i=0;i<9;i++){
+  const f=(t*(.061+.01*(i%4))+i*.618)%1
+  const q=t*(1.3+i%3*.23)+i*7
+  const size=(.52+i%4*.21)*(tall?.78:1)
+  g.save()
+  g.translate(x+w*f,y+h*((i*.2731)%1)+9*Math.sin(q)+6*Math.cos(f*10))
+  g.rotate(.65*Math.sin(q)-.39)
+  g.scale(size,size)
+  g.globalAlpha=Math.min(1,f*6,(1-f)*6)*.85
+  g.strokeStyle='#fff9df'
+  g.lineWidth=.48
+  g.beginPath()
+  g.moveTo(0,0);g.lineTo(-1,6)
+  for(let k=-5;k<=5;k++){
+   const a=k*.27
+   g.moveTo(0,0);g.quadraticCurveTo(Math.sin(a)*2,-1,Math.sin(a)*4,-1-Math.cos(a)*2.3)
+  }
+  g.stroke()
+  g.fillStyle='#bd8952'
+  g.fillRect(-1.5,6,1,2)
+  g.restore()
+ }
+}
+
+// A gust turns the leaves on their long axis. Near and distant leaves travel
+// at different speeds and fade before reaching the subject or the crop boundary.
+function windLeaves(g,tall,t,start,end,palette='green'){
+ const colors={green:['#8fbb61','#c9cf74','#748f38'],gold:['#efac44','#feda78','#c8612e'],pink:['#ebadfb','#fff0e8','#bb92df']}[palette]
+ const [x,y,w,h]=tall?[0,-10,120,350]:[start,-10,end-start,177]
+ for(let i=0;i<14;i++){
+  const f=(t*(.087+i%5*.015)+i*.618)%1
+  const q=t*(1.4+i%4*.36)+i*3
+  const drift=.12*f+.77*((i*.27183+i*i*.056)%1)+.05*Math.sin(q)
+  const s=(.43+i%5*.185)*(tall?.77:1)
+  g.save()
+  g.translate(x+w*drift,y+h*f+5*Math.cos(q))
+  g.rotate(Math.sin(q)*.8+i+t*.51)
+  g.scale(s,s*(.13+.87*Math.abs(Math.cos(q*.8))))
+  g.globalAlpha=Math.min(1,f*9,(1-f)*7)*(.52+i%5*.1)
+  g.fillStyle=colors[i%3]
+  g.beginPath()
+  g.moveTo(-6,0);g.quadraticCurveTo(-1,-6,6,0);g.quadraticCurveTo(1,5,-6,0)
+  g.fill()
+  g.strokeStyle='#50382199';g.lineWidth=.52
+  g.beginPath();g.moveTo(-7,1);g.quadraticCurveTo(-2,-1,5,0);g.stroke()
+  g.restore()
+ }
+}
+
+function habitatRain(g,tall,t,start,end,glass=false){
+ const [x,y,w,h]=tall?[0,0,120,350]:[start,0,end-start,154]
  g.save()
- g.translate(fx+shift,fy)
- g.scale(tall?61:118,15)
- glow(g,0,0,1,'#ffc388',.24+.17*Math.cos(t*.78)**2)
+ for(let i=0;i<104;i++){
+  const f=(i*.618+t*(.44+i%7*.078))%1
+  const u=(i*.31623+i*i*.0289)%1
+  const px=x+u*w-9*f,py=y+h*f
+  const r=3+i%7
+  g.globalAlpha=.43*Math.min(1,5*f,5*(1-f),10*u,10*(1-u))
+  g.strokeStyle='#dbf5ff';g.lineWidth=.35+i%4*.15
+  g.beginPath();g.moveTo(px,py);g.lineTo(px+r*.19,py-r);g.stroke()
+ }
+ if(glass)for(let i=0;i<24;i++){
+  const f=(t*(.038+i%5*.011)+i*.382)%1
+  const px=x+w*((i*.2741+i*i*.037)%1)+Math.sin(f*18+i)*.55
+  const py=y+h*(f-.024*Math.sin(8*Math.PI*f))
+  g.globalAlpha=Math.min(1,f*6,(1-f)*6)*.66
+  g.fillStyle='#20314599'
+  g.beginPath();g.ellipse(px,py,1.25,2.1,0,0,Math.PI*2);g.fill()
+  g.fillStyle='#f5fcff';g.fillRect(px-.7,py+.48,1.28,.8)
+  g.strokeStyle='#f2f7ff50';g.lineWidth=1
+  g.beginPath();g.moveTo(px,py);g.lineTo(px,py-13);g.stroke()
+ }
  g.restore()
- const area=tall?[0,321,120,178]:[499,0,141,154]
- sweepLight(g,tall?'pom-tall':'pom-wide',area,t,'fur',-.54,36)
+}
+
+function snowGust(g,tall,t,start,end){
+ const [x,y,w,h]=tall?[0,0,120,395]:[start,0,end-start,154]
+ g.save()
+ for(let i=0;i<58;i++){
+  const f=(t*(.13+i%6*.035)+i*.382)%1
+  const u=((i*.239+i*i*.013)%1)*.85+.1*f
+  const px=x+u*w+Math.sin(t*1.8+i)*7,py=y+h*f
+  g.globalAlpha=Math.min(1,f*8,(1-f)*7)*.82
+  g.fillStyle='#fcfeff'
+  g.beginPath();g.arc(px,py,.55+i%5*.34,0,Math.PI*2);g.fill()
+ }
+ g.restore()
+}
+
+function studioSun(g,tall,t){
+ // Soft-edged light through blinds, with dust suspended inside the beams.
+ const [x,y,w,h]=tall?[0,50,120,290]:[55,0,475,146]
+ g.save()
+ g.translate(x+w*.53,y+h*.48)
+ g.rotate(-.35+.025*Math.sin(t*.69))
+ const span=tall?205:505
+ for(let i=-2;i<=2;i++){
+  const dy=i*29+10*Math.sin(t*.65+i*.06)
+  g.save()
+  g.translate(0,dy);g.scale(span*.5,21)
+  const fade=g.createRadialGradient(0,0,0,0,0,1)
+  fade.addColorStop(0,'#ffbb7048');fade.addColorStop(.56,'#f79a4824');fade.addColorStop(1,'#f59c4700')
+  g.fillStyle=fade;g.fillRect(-1,-1,2,2)
+  g.restore()
+ }
+ g.restore()
+ canopyShadow(g,tall?61:341,tall?212:62,tall?74:196,tall?123:92,t)
+ pollen(g,t,[x,y,w,h])
+}
+
+function pomeranian(g,tall,t){
+ studioSun(g,tall,t)
 }
 
 function flowerPom(g,tall,t){
@@ -4354,19 +4458,18 @@ function flowerPom(g,tall,t){
  canopyShadow(g,cx,cy,tall?65:161,54,t)
  const area=tall?[3,435,113,63]:[164,55,373,98]
  sweepLight(g,tall?'flower-pom-tall':'flower-pom-wide',area,t,'foliage',.23,39)
- const [x,y]=tall?[89,371]:[178,48]
- glow(g,x,y,52,'#ffe399',.13+.32*Math.sin(t*.82)**2)
+
+ seedFlight(g,tall,t,180,607)
 }
 
 function corgi(g,tall,t){
  const area=tall?[1,254,118,134]:[41,0,398,68]
  bendPatch(g,'corgi-flowers',area,t,3.6)
- const [x,y]=tall?[64,378]:[367,48]
- glow(g,x,y,63,'#da90ff',.11+.33*Math.sin(t*.8)**2)
  const [cx,cy]=tall?[49,334]:[247,93]
  canopyShadow(g,cx,cy,tall?61:142,57,t)
  const grass=tall?[2,464,51,33]:[146,101,157,52]
  bendPatch(g,'corgi-grass',grass,t+1.5,3.4)
+ windLeaves(g,tall,t,9,412,'pink')
 }
 
 function driftingSnow(g,t,area,count,wind){
@@ -4398,6 +4501,7 @@ function snowHusky(g,tall,t){
  const [x,y]=tall?[68,445]:[409,124]
  mistBank(g,x+Math.cos(t*.82)*25,y,tall?57:174,19,t*1.8,false)
  driftingSnow(g,t,tall?[0,428,120,37]:[225,88,413,54],51,1)
+ snowGust(g,tall,t,205,639)
 }
 
 function blackHusky(g,tall,t){
@@ -4405,21 +4509,17 @@ function blackHusky(g,tall,t){
  driftingSnow(g,t,area,78,1.16)
  const [x,y]=tall?[27,462]:[502,114]
  mistBank(g,x,y,58,25,t*1.8,false)
- const [cx,cy]=tall?[70,357]:[351,66]
- glow(g,cx,cy,67,'#afd9ff',.11+.3*Math.sin(t*.8)**2)
  const [fx,fy]=tall?[61,397]:[294,103]
  mistBank(g,fx,fy,tall?68:172,26,t*1.53,false)
+ snowGust(g,tall,t,4,475)
 }
 
 function autumnShiba(g,tall,t){
- const area=tall?[0,154,120,179]:[45,3,374,133]
- falling(g,t*.87,area,12,'leaf')
- const [x,y]=tall?[62,354]:[415,49]
- glow(g,x,y,51,'#ffd992',.1+.28*Math.sin(t*.74)**2)
  const [cx,cy]=tall?[49,303]:[258,71]
  canopyShadow(g,cx,cy,tall?60:146,54,t)
  const branch=tall?[0,262,94,66]:[2,0,202,64]
  bendPatch(g,'shiba-branch',branch,t*.7,2.7,true)
+ windLeaves(g,tall,t,10,490,'gold')
 }
 
 function giraffe(g,tall,t){
@@ -4427,36 +4527,34 @@ function giraffe(g,tall,t){
  bendPatch(g,'acacia-branch',area,t,3.7,true)
  const [x,y]=tall?[45,261]:[321,71]
  canopyShadow(g,x,y,tall?66:136,60,t)
- const [cx,cy]=tall?[65,326]:[454,67]
- glow(g,cx,cy,68,'#dcf4a6',.11+.3*Math.cos(t*.81)**2)
+ windLeaves(g,tall,t,3,461)
 }
 
 function lion(g,tall,t){
- const [x,y]=tall?[58,294]:[345,45]
- glow(g,x,y,86,'#ffae5e',.11+.37*Math.sin(t*.72)**2)
  const [mx,my]=tall?[60,341]:[324,106]
  mistBank(g,mx,my,tall?71:152,36,t*1.3,false,[223,159,89])
- const [sx,sy]=tall?[67,241]:[317,5]
  const area=tall?[0,159,120,192]:[191,2,283,118]
  sweepLight(g,tall?'lion-tall':'lion-wide',area,t,'foliage',.21,47)
- glow(g,sx,sy,68,'#ffcf8e',.11+.22*Math.cos(t*.71)**2)
  canopyShadow(g,mx,my,tall?63:134,39,t)
+ windLeaves(g,tall,t*.74,152,636,'gold')
 }
 
 function owl(g,tall,t){
  const area=tall?[0,171,109,132]:[35,2,296,100]
  flowingTexture(g,'owl-branch',area,t*.27,2.7)
  canopyShadow(g,tall?58:254,tall?276:65,tall?61:133,54,t)
- const [cx,cy]=tall?[60,312]:[464,45]
- glow(g,cx,cy,60,'#a6da9e',.13+.32*Math.sin(t*.8)**2)
+
+ mistBank(g,tall?56:345,tall?289:112,tall?81:161,42,t*1.14,false,[167,203,192])
+ windLeaves(g,tall,t*.86,10,499)
 }
 
 function redPanda(g,tall,t){
  const area=tall?[0,128,117,201]:[0,0,271,60]
  flowingTexture(g,'redpanda-bamboo',area,t*.28,2.7)
  canopyShadow(g,tall?44:242,tall?271:64,tall?57:153,46,t)
- const [cx,cy]=tall?[74,307]:[373,37]
- glow(g,cx,cy,67,'#cbe98a',.11+.37*Math.sin(t*.89)**2)
+
+ mistBank(g,tall?68:167,tall?266:119,tall?79:167,45,t*1.12,false,[196,213,156])
+ windLeaves(g,tall,t,1,421)
 }
 
 function deer(g,tall,t){
@@ -4464,19 +4562,16 @@ function deer(g,tall,t){
  for(const [i,[x,y,w,h]] of banks.entries()){
   mistBank(g,x+Math.sin(t*.47+i)*16,y,w,h,t*1.29+i*3,false,[156,208,216])
  }
- const [x,y]=tall?[53,322]:[306,36]
- glow(g,x,y,85,'#8ccbea',.11+.33*Math.sin(t*.76)**2)
+ habitatRain(g,tall,t,4,456)
 }
 
 function squirrel(g,tall,t){
  const leaves=tall?[[1,91,55,131],[58,141,59,175]]:
   [[322,0,131,78],[468,1,122,76]]
  for(const [i,area] of leaves.entries())bendPatch(g,'squirrel-branch'+i,area,t+i,3.5,true)
- const [x,y]=tall?[44,355]:[270,37]
- glow(g,x,y,61,'#ffcb63',.14+.45*Math.sin(t*.74)**2)
  const [cx,cy]=tall?[68,257]:[464,69]
  canopyShadow(g,cx,cy,tall?63:146,51,t)
- falling(g,t*.74,tall?[1,189,117,149]:[215,4,309,124],8,'leaf')
+ windLeaves(g,tall,t,258,641,'gold')
 }
 
 function penguin(g,tall,t){
@@ -4484,20 +4579,20 @@ function penguin(g,tall,t){
  driftingSnow(g,t,area,87,1.28)
  const [x,y]=tall?[50,365]:[279,53]
  mistBank(g,x,y,tall?61:154,27,t*1.67,false)
- const [cx,cy]=tall?[48,318]:[385,85]
- glow(g,cx,cy,64,'#a8dbff',.1+.34*Math.sin(t*.83)**2)
  const [fx,fy]=tall?[49,401]:[325,100]
  mistBank(g,fx+Math.sin(t*.81)*18,fy,tall?63:138,19,t*1.62,false)
+ snowGust(g,tall,t,6,476)
 }
 
 function cheetah(g,tall,t){
  const grass=tall?[[3,247,52,143],[58,263,61,132]]:
   [[42,24,100,103],[167,13,108,112],[302,16,109,114]]
  for(const [i,area] of grass.entries())bendPatch(g,'cheetah-grass'+i,area,t+i*.88,3.1)
- const [x,y]=tall?[70,315]:[326,85]
- glow(g,x,y,67,'#f5d682',.09+.28*Math.sin(t*.82)**2)
  const [cx,cy]=tall?[44,334]:[221,69]
  canopyShadow(g,cx,cy,tall?61:134,57,t)
+ if(tall)mistBank(g,53,329,88,52,t*1.4,false,[213,178,98])
+ else meadowWind(g,t,43,453,true)
+ seedFlight(g,tall,t,21,428)
 }
 
 function kingfisher(g,tall,t){
@@ -4511,15 +4606,22 @@ function kingfisher(g,tall,t){
  g.restore()
  const [cx,cy]=tall?[65,326]:[309,55]
  mistBank(g,cx,cy,tall?57:148,27,t*1.15,false)
+ if(tall)waterRings(g,86,488,t+1,16)
+ else for(let i=0;i<4;i++)waterRings(g,255+i*108,105+i%3*17,t+i*.78,21+i*3)
 }
 
 function elephant(g,tall,t){
- const [x,y]=tall?[49,342]:[353,73]
- glow(g,x,y,91,'#ffad55',.13+.4*Math.sin(t*.75)**2)
  const [cx,cy]=tall?[58,386]:[292,116]
  mistBank(g,cx+Math.sin(t*.54)*18,cy,tall?72:173,35,t*1.37,false,[248,171,98])
  const [fx,fy]=tall?[48,301]:[372,40]
  mistBank(g,fx,fy,tall?69:131,26,t*.83,false,[215,142,85])
+ for(let i=0;i<3;i++){
+  const f=(t*.13+i/3)%1
+  g.save()
+  g.globalAlpha=Math.sin(f*Math.PI)*.94
+  mistBank(g,tall?90-f*71:501-f*361,tall?355-94*f:138-49*f,tall?66:131,26+f*34,-t*1.54+i,false,[255,190,112])
+  g.restore()
+ }
 }
 
 function luckyBag(g,tall,t){

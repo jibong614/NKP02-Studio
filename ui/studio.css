@@ -662,3 +662,11 @@ body[data-view=themes] #page {display:flex;flex-direction:column;flex:1;min-heig
 #hudScope button {border:0;background:transparent;color:var(--muted);height:32px;padding:0 15px;font-size:13px}
 #hudScope button:hover {background:var(--line);color:var(--text)}
 #hudScope button[aria-pressed=true] {background:var(--accent-fill);color:var(--accent-ink)}
+
+.mediaEdit {padding:11px 14px;margin:12px 0}
+.mediaEdit #adjustBg[aria-pressed=true] {border-color:var(--a);color:var(--a);background:color-mix(in srgb,var(--a) 12%,transparent)}
+.mediaEdit #zoomValue {min-width:44px;font-variant-numeric:tabular-nums;color:var(--a)}
+.mediaEdit #adjustHelp:not([hidden]) {display:block;margin-top:9px;color:var(--muted)}
+.mediaEdit #clipStatus:empty {display:none}
+#stage.adjusting {cursor:grab;outline:2px solid var(--a);outline-offset:2px}
+#stage.adjusting:active {cursor:grabbing}

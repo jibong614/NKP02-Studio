@@ -6,12 +6,17 @@ using System.IO;
 using System.IO.Ports;
 using Microsoft.Win32;
 using System.Linq;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 class PanelLink:IDisposable {
  public SerialPort port;
  public int count;
 public int bytes;
-static int quality=75,small;
+public bool Congested{get;private set;}
+static int quality=75,qualityCap=75,small,smooth;
+ulong lastHash;bool hasLastHash;int lastRotation=-1;
+readonly Stopwatch frameAge=new Stopwatch();
 static readonly ImageCodecInfo jpeg=ImageCodecInfo.GetImageEncoders().First(x=>x.MimeType=="image/jpeg");
  public static string Detect(){
  using(var root=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\USB\VID_33C3&PID_F101&MI_00")){
@@ -36,7 +41,7 @@ static readonly ImageCodecInfo jpeg=ImageCodecInfo.GetImageEncoders().First(x=>x
  copy.RotateFlip((RotateFlipType)rotation);
  byte[] h=new byte[60];h[0]=(byte)(first?3:0);h[1]=60;h[5]=6;h[17]=79;h[18]=84;h[19]=6;h[24]=h[33]=27;
  new byte[]{137,179,255,255,0,0,0,0,9,0,0,1,0,3,0,2,3}.CopyTo(h,39);
- int q=quality;
+ int q=Math.Min(quality,qualityCap);
 while(true){
  stream.SetLength(0);stream.Position=0;stream.Write(h,0,60);
  using(var options=new EncoderParameters(1)){
@@ -45,7 +50,7 @@ while(true){
  if(stream.Length<=112000||q<=3)break;
  q=Math.Max(3,Math.Min(q-6,(int)(q*95000L/stream.Length)));
 }
-quality=q;if(stream.Length<74000){if(++small>=4){quality=Math.Min(75,q+12);small=0;}}else small=0;
+quality=q;if(stream.Length<74000){if(++small>=4){quality=Math.Min(qualityCap,q+12);small=0;}}else small=0;
  byte[] buf=stream.ToArray(); BitConverter.GetBytes(buf.Length).CopyTo(buf,8);BitConverter.GetBytes(buf.Length-60).CopyTo(buf,56);return buf;}}
  public static byte[] BacklightPacket(int value){
  if(value<0||value>100)throw new ArgumentOutOfRangeException("value");
@@ -69,10 +74,53 @@ quality=q;if(stream.Length<74000){if(++small>=4){quality=Math.Min(75,q+12);small
  }
  public void Backlight(int level){
  if(!HasBacklight||level==AppliedLevel)return;
+ int previous=AppliedLevel;
  var bytes=BacklightPacket(level);port.Write(bytes,0,bytes.Length);AppliedLevel=level;
+ if(previous==0&&level>0)ResetFrameCache();
  }
- public void Send(Bitmap b,int rotation){
- byte[] buf=Encode(b,rotation,count==0);bytes=buf.Length;port.Write(buf,0,buf.Length);count++;}
+ public void ResetFrameCache(){hasLastHash=false;lastRotation=-1;}
+ static ulong FrameHash(Bitmap b){
+ var rect=new Rectangle(0,0,b.Width,b.Height);
+ var data=b.LockBits(rect,ImageLockMode.ReadOnly,b.PixelFormat);
+ try{
+ int stride=Math.Abs(data.Stride);
+ byte[] row=new byte[stride];
+ ulong hash=14695981039346656037UL;
+ hash=(hash^(uint)b.Width)*1099511628211UL;
+ hash=(hash^(uint)b.Height)*1099511628211UL;
+ for(int y=0;y<b.Height;y++){
+ IntPtr ptr=IntPtr.Add(data.Scan0,y*data.Stride);
+ Marshal.Copy(ptr,row,0,stride);
+ for(int i=0;i<stride;i++){hash^=row[i];hash*=1099511628211UL;}
+ }
+ return hash;
+ }finally{b.UnlockBits(data);}
+ }
+ public bool Send(Bitmap b,int rotation){
+ ulong hash=FrameHash(b);
+ if(hasLastHash&&lastRotation==rotation&&hash==lastHash&&frameAge.ElapsedMilliseconds<30000){
+ Congested=false;return false;
+ }
+ int queued=0;
+ try{queued=port.BytesToWrite;}catch{}
+ byte[] buf=Encode(b,rotation,count==0);bytes=buf.Length;
+ var sw=Stopwatch.StartNew();
+ port.Write(buf,0,buf.Length);
+ sw.Stop();
+ count++;
+ lastHash=hash;lastRotation=rotation;hasLastHash=true;frameAge.Restart();
+ if(queued>32768||sw.ElapsedMilliseconds>=220){
+ Congested=true;smooth=0;
+ qualityCap=Math.Max(45,qualityCap-10);
+ quality=Math.Min(quality,qualityCap);
+ }else{
+ Congested=false;
+ if(queued==0&&sw.ElapsedMilliseconds<120&&++smooth>=8){
+ qualityCap=Math.Min(75,qualityCap+5);smooth=0;
+ }
+ }
+ return true;
+ }
  public void Dispose(){port.Dispose();}
  public static Bitmap Clock(System.Globalization.CultureInfo culture=null){
  var b=new Bitmap(1920,462,PixelFormat.Format24bppRgb);

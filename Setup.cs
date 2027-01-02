@@ -75,6 +75,16 @@ class Setup{
    return true;
   }catch(Exception){return false;}
  }
+ static void CleanOldTools(string parent,string keep){
+  if(!Directory.Exists(parent)||(File.GetAttributes(parent)&FileAttributes.ReparsePoint)!=0)return;
+  foreach(var sub in Directory.GetDirectories(parent)){
+   if(String.Equals(sub,keep,StringComparison.OrdinalIgnoreCase))continue;
+   Guid id;
+   if(!Guid.TryParseExact(P.GetFileName(sub),"N",out id))continue;
+   if((File.GetAttributes(sub)&FileAttributes.ReparsePoint)!=0)continue;
+   CleanupStage(sub);
+  }
+ }
  static void Admin(bool sensors,bool display){
  if(display){
   using(var query=new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_PnPEntity WHERE Name='Virtual Display Driver' AND ConfigManagerErrorCode=0"))
@@ -83,7 +93,10 @@ class Setup{
  if(sensors&&ToolsPresent())sensors=false;
  if(!sensors&&!display)return;
 
- string dir=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"NKP02 Studio",Guid.NewGuid().ToString("N"));
+ string parent=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"NKP02 Studio");
+ string dir=P.Combine(parent,Guid.NewGuid().ToString("N"));
+ bool registered=false;
+ try{
  Bundle(dir,"tools/");
  if(sensors){
  string hw=P.Combine(dir,"hw");
@@ -93,13 +106,16 @@ class Setup{
  string file=P.Combine(dir,"PawnIO_setup.exe");
  File.WriteAllBytes(file,Fetch("PawnIO_setup.exe","namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe","1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032"));
  int result=Run(file,"-install -silent");if(result!=0&&result!=3010)throw new Exception("PawnIO 설치 코드 "+result);}
- Register("Hardware",P.Combine(hw,"Hardware.exe"));Register("FPS",P.Combine(dir,"FpsBridge.exe"));}
+ Register("Hardware",P.Combine(hw,"Hardware.exe"));Register("FPS",P.Combine(dir,"FpsBridge.exe"));
+ registered=true;
+ CleanOldTools(parent,dir);}
  if(display){
 
  Extract(new MemoryStream(Fetch("vdd.zip","VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip","9238068C6288E05445381E7BFB111D71E1A554D44F5F9293D5156D181C83C066")),P.Combine(dir,"driver"),x=>P.GetFileName(x).StartsWith("MttVDD.")?P.GetFileName(x):null);
  int result=Run(P.Combine(dir,"InstallDisplay.exe"),"");
  if(result==3010)MessageBox.Show("확장 화면을 사용하려면 다시 시작하세요.");
- else if(result!=0)throw new Exception(result==10?"기존 가상 디스플레이 설정이 남아 있습니다. 장치 관리자에서 드라이버 상태를 확인하세요.":"가상 모니터 설치 코드 "+result);}}
+ else if(result!=0)throw new Exception(result==10?"기존 가상 디스플레이 설정이 남아 있습니다. 장치 관리자에서 드라이버 상태를 확인하세요.":"가상 모니터 설치 코드 "+result);}
+ }finally{if(!registered)CleanupStage(dir);}}
  static void CleanupStage(string folder){
   try{if(Directory.Exists(folder))Directory.Delete(folder,true);}
   catch(IOException ex){Debug.WriteLine(ex);}
@@ -169,13 +185,35 @@ class Setup{
   Process.Start(new ProcessStartInfo(exe,tray?"--tray 0":""){WorkingDirectory=home});
   return result;
  }
+ static bool WebView2Present(){
+  const string id="{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+  return Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\"+id,"pv",null)!=null
+   || Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdate\Clients\"+id,"pv",null)!=null
+   || Registry.GetValue(@"HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\Clients\"+id,"pv",null)!=null;
+ }
+ static void EnsureWebView2(Action<int,string> status){
+  if(WebView2Present())return;
+  status(3,"WebView2 런타임 설치 중");
+  string file=P.Combine(P.GetTempPath(),"NKP02-WebView2-"+Guid.NewGuid().ToString("N")+".exe");
+  try{
+   var req=(HttpWebRequest)WebRequest.Create("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
+   req.UserAgent="NKP02-Studio";
+   using(var response=req.GetResponse())
+   using(var stream=response.GetResponseStream())
+   using(var output=File.Create(file))
+    stream.CopyTo(output);
+   int code=Run(file,"/silent /install",true);
+   if((code!=0&&code!=3010)||!WebView2Present())
+    throw new InvalidOperationException("WebView2 런타임 설치에 실패했습니다 (코드 "+code+").");
+  }finally{
+   try{if(File.Exists(file))File.Delete(file);}catch{}
+  }
+ }
  static void Install(Action<int,string> status){
  using(var pawn=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
   if(pawn!=null && Convert.ToInt32(pawn.GetValue("DeleteFlag",0))==1)
    throw new InvalidOperationException("PawnIO 제거가 보류 중입니다. Windows를 다시 시작한 뒤 설치하세요.");
- const string client=@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
- if(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}","pv",null)==null&&Registry.GetValue(@"HKEY_CURRENT_USER\"+client,"pv",null)==null){
- if(MessageBox.Show("WebView2 런타임이 감지되지 않았습니다. Microsoft 다운로드 페이지를 여시겠어요? 설치 후 Studio 설치를 다시 실행하세요.","NKP02 Studio",MessageBoxButtons.YesNo)==DialogResult.Yes){Process.Start("https://developer.microsoft.com/microsoft-edge/webview2/");}throw new InvalidOperationException("WebView2 런타임을 설치한 뒤 다시 시도하세요.");}
+ EnsureWebView2(status);
   Integration.WithStudioClosed(delegate {
    status(6,"Studio 설치 중");
    string stage=P.Combine(home,"stage-"+Guid.NewGuid().ToString("N"));

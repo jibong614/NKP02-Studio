@@ -57,6 +57,7 @@
   <ItemGroup>
     <Compile Include="WindowCapture.cs" />
     <Compile Include="App.cs"><SubType>Code</SubType></Compile>
+    <Compile Include="ThemeClips.cs" />
     <Compile Include="Studio.cs"><SubType>Code</SubType></Compile>
     <Compile Include="StudioLog.cs" />
     <Compile Include="StudioUpdate.cs" />

@@ -18,7 +18,7 @@ grid.insertAdjacentHTML('afterend','<div id=page></div>')
 preview.insertAdjacentHTML('beforeend','<div id=panelBar><b id=lightMode>영상 밝기</b><input id=brightness type=range min=1 max=100><output id=lum></output><button id=dark>야간</button><button id=blank>검은 화면</button><div class=grow></div><button id=offLayer>테마 끄기</button><button id=wake>밝기 복원</button></div>')
 const featuredThemeIndex=()=>themes.findIndex(theme=>theme.scene==='baseMist'&&!theme.image)
 const initialTheme=featuredThemeIndex()
-let prefs=Object.assign({level:100,night:false,nightLevel:25,start:"22:00",end:"07:00",skin:'#0067c0',idle:0,game:'',gameIndex:1,seconds:30,rotate:false,on:initialTheme>=0,idx:Math.max(0,initialTheme),showOverTheme:false,safe:true},read('prefs2',{}))
+let prefs=Object.assign({level:100,night:false,nightLevel:25,start:"22:00",end:"07:00",skin:'#0067c0',idle:0,game:'',gameIndex:1,seconds:30,rotate:false,on:initialTheme>=0,idx:Math.max(0,initialTheme),showOverTheme:false,safe:true,lockOff:true},read('prefs2',{}))
 const persist=()=>save('prefs2',prefs),page=$('page'),layer=document.createElement('canvas')
 let physical=false,view='',idleSec=0,fg='',black=false,night=false,temporary=false,measure='',lastBright='',lastLayer='',startAt=Date.now(),active=-1,editorIndex=0,selected=0,dragItem=null,boxes=[],undo=[],statsLog=[],spec=[],hist={},boot=false,delay=0,connected=false,wanted=true,lastTx='—',lastSongPoll=0,saveError=false
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt()+';')
@@ -132,7 +132,7 @@ function lights(){
  let t=new Date().toTimeString().slice(0,5),a=prefs.start,b=prefs.end
  night=prefs.night&&(a>b?t>=a||t<b:t>=a&&t<b)
  let v=night?prefs.nightLevel:prefs.level
- let cmd=['light',v,+black,+prefs.safe].join('|')
+ let cmd=['light',v,+black,+prefs.safe,+!!prefs.lockOff].join('|')
  if(cmd!=lastBright){post(cmd);lastBright=cmd}
  $('brightness').value=v;$('lum').textContent=v+'%';$('blank').classList.toggle('active',black);$('blank').textContent=black?'화면 켜기':physical?'화면 끄기':'검은 화면'
  $('lightMode').textContent=physical?'백라이트':'영상 밝기'
@@ -159,6 +159,10 @@ function apply(i){
 }
 window.revealSource=()=>{if(themes[active]?.opacity===100)off();if(black&&!physical){black=false;lights()}}
  function route(k){
+ if(view==='editor'&&k!=='editor'){
+  const old=undo;undo=[]
+  if(!saveError)for(const t of old)backgroundMedia.discard(t.clip)
+ }
  view=k;document.body.dataset.view=k;window.scrollTo(0,0)
  for(let id in studioPages)$('nav'+id).classList.toggle('active',id==k)
  $('pageName').textContent=studioPages[k];preview.hidden=['editor','hardware','settings'].includes(k)
@@ -182,7 +186,7 @@ window.revealSource=()=>{if(themes[active]?.opacity===100)off();if(black&&!physi
  if(k=='settings')settingsPage()
  if(k=='themes'){themeQuery='';themeFamily='';themeCategory='';themeTab='browse';favoritesOnly=false;motionOnly=false;pixelOnly=false;themeScroll=0;gallery()}
  if(k=='hardware'){hardwarePage();post('specs')}
- if(k=='editor'){editorIndex=prefs.idx;selected=0;undo=[];editor()}
+ if(k=='editor'){backgroundMedia.reset();editorIndex=prefs.idx;selected=0;undo=[];editor()}
  tick(true)
 }
 function homePage(){
@@ -290,23 +294,29 @@ function tick(force=false){
  $('offLayer').disabled=active==-1&&!prefs.rotate;$('offLayer').textContent=active==-1?'테마 꺼짐':'테마 끄기'
  connection()
  window.drawSplit?.()
+ if(typeof backgroundMedia!=='undefined')backgroundMedia.retain()
+ const moving=motionEnabled&&hasMotion(theme)&&theme.opacity>0
+ const fan=theme?.panel?.slots.some(slot=>slot.style==='fan'&&panelReading(slot.key)>0)
+ const next=theme&&(moving||fan)?theme:null
+ if(!!next!==!!animatedTheme)post('motionClock|'+Number(!!next))
+ animatedTheme=next
  if(!theme){
-  if(motionTimer)clearTimeout(motionTimer)
-  motionTimer=0
   if(lastLayer||force)post('layer|')
   lastLayer=''
   return
  }
- const moving=motionEnabled&&hasMotion(theme)&&theme.opacity>0
- if(moving&&!motionTimer){
-  motionTimer=setTimeout(()=>{
-   motionTimer=0
-   tick()
-  },125)
- }else if(!moving&&motionTimer){
-  clearTimeout(motionTimer)
-  motionTimer=0
+ sendLayer(theme,moving,force)
+}
+
+function motionFrame(){
+ try{
+  if(animatedTheme&&!black)sendLayer(animatedTheme,motionEnabled&&hasMotion(animatedTheme),false)
+ }finally{
+  post('motionDone')
  }
+}
+
+function sendLayer(theme,moving,force){
  paint(layer,theme,portrait,-1,false,moving?performance.now()/1000:null)
  let data=layer.toDataURL(theme.opacity===100?'image/jpeg':'image/png',.935).split(',')[1]
  let packet='layer|'+data+'|'+Number(theme.opacity===100)+'|'+Number(!!hudBlock(active,prefs.showOverTheme))
@@ -317,6 +327,7 @@ let imageRefreshPending=false
 const loadedPictures=new Set()
 function usesThemeSheet(theme,url){
  const photo=photos[theme.scene]
+ if(photo?.habitat&&url==='scenery/'+photo.habitat+'.jpg')return true
  if(photo?.tile!=null)return url==='cute.png'
  return photo?.strip!=null&&(url===sheetImage(photo,false)||url===sheetImage(photo,true))
 }
@@ -346,7 +357,7 @@ function refreshThemeImages(url){
 let themeQuery='',themeFamily='',themeCategory=''
 let tileObserver
 let motionEnabled=read('themeMotion',true)!==false
-let motionTimer=0
+let animatedTheme=null
 let themeTab='browse',favoritesOnly=false,motionOnly=false,pixelOnly=false,artOnly=false,themeScroll=0
 function setThemeTab(tab){
  themeScroll=$('tiles')?.scrollTop??themeScroll
@@ -390,7 +401,7 @@ function gallery(){
   <div class="grow"></div>
   <label class="motionOption"><input type="checkbox" id="themeMotion">움직임 활성화</label>
   <button class="mini" onclick="post('import')">가져오기</button>
-  <button class="mini" onclick="post('export|'+JSON.stringify(themes[prefs.idx]))">내보내기</button>
+  <button class="mini" onclick="exportCurrentTheme()">내보내기</button>
   <button class="mini prime" onclick="newTheme()">＋ 새 테마</button></div>`
  $('themeMotion').checked=motionEnabled
  $('themeMotion').onchange=e=>{
@@ -592,9 +603,10 @@ function removeTheme(i){
  if(!confirm(tr(themes[i].name)+' · '+tr('테마를 삭제할까요?')))return
  if(i==prefs.idx)prefs.on=false
  if(i==prefs.gameIndex)prefs.game=''
- themes.splice(i,1)
+ const removed=themes.splice(i,1)[0]
  for(let k of ['idx','gameIndex'])prefs[k]=clamp(prefs[k]-(prefs[k]>i?1:0),0,themes.length-1)
- saveThemes();persist();gallery();tick(true)
+ if(saveThemes())backgroundMedia.discard(removed.clip)
+ persist();gallery();tick(true)
 }
 function settingsPage(){
  page.innerHTML=`<div class=shelf>
@@ -605,6 +617,7 @@ function settingsPage(){
  <div class=card><h3>디스플레이 자동화</h3>
  <div class=line><label><input id=nightSwitch type=checkbox>야간 자동 조절</label><label>밝기<input type=number id=nl min=1 max=100 value="${prefs.nightLevel}">%</label></div>
  <div class=line><input type=time id=fromTime value="${prefs.start}">부터<input type=time id=toTime value="${prefs.end}">까지</div>
+ <div class=line><label><input id=lockOff type=checkbox>Windows 잠금·절전 시 패널 끄기</label></div>
  <div class=line>화면 보호<label><input type=number min=0 max=240 id=idleMin value="${prefs.idle}" aria-label="화면 보호 대기 시간">분 후</label></div><p>입력이 없으면 움직이는 시계로 바꾸고 입력 시 복원합니다. 0분은 해제입니다.</p>
  <div class=line>게임 모드<select id=gameTheme>${themes.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+'</option>').join('')}</select></div>
  <input id=gameNames style="width:100%" placeholder="예) game.exe, racing.exe" value="${esc(prefs.game)}">
@@ -627,24 +640,30 @@ function settingsPage(){
  studioUpdates.bind()
  studioLocale.bind()
  $('events').textContent=statsLog.join('\n')||'연결 기록이 없습니다.'
- $('bootToggle').checked=boot;$('safe').checked=prefs.safe;$('nightSwitch').checked=prefs.night;$('gameTheme').value=prefs.gameIndex
- $('saveAuto').onclick=()=>{Object.assign(prefs,{game:$('gameNames').value.trim(),gameIndex:+$('gameTheme').value,idle:clamp($('idleMin').value,0,240),night:$('nightSwitch').checked,nightLevel:clamp($('nl').value,1,100),start:$('fromTime').value||'22:00',end:$('toTime').value||'07:00'});temporary=false;persist();tick(true);settingsPage();note('자동화를 저장했습니다.')}
+ $('bootToggle').checked=boot;$('safe').checked=prefs.safe;$('nightSwitch').checked=prefs.night;$('lockOff').checked=!!prefs.lockOff;$('gameTheme').value=prefs.gameIndex
+ $('saveAuto').onclick=()=>{Object.assign(prefs,{game:$('gameNames').value.trim(),gameIndex:+$('gameTheme').value,idle:clamp($('idleMin').value,0,240),night:$('nightSwitch').checked,lockOff:$('lockOff').checked,nightLevel:clamp($('nl').value,1,100),start:$('fromTime').value||'22:00',end:$('toTime').value||'07:00'});temporary=false;persist();lights();tick(true);settingsPage();note('자동화를 저장했습니다.')}
  $('autoBack').onclick=()=>{temporary=false;tick(true);note('자동 전환을 재개했습니다.')}
  $('saveBoot').onclick=()=>{post('boot|'+Number($('bootToggle').checked)+'|'+Math.round(clamp($('delay').value,0,120)));prefs.safe=$('safe').checked;persist();lights();note('앱 설정을 적용했습니다.')}
  accentControls()
 }
 
+function exportCurrentTheme(){
+ const t=themes[prefs.idx]
+ post((t.clip?'exportClip|'+t.clip+'|':'export|')+JSON.stringify(t))
+}
 function current(){return themes[editorIndex]}
 function widgets(){
  const theme=current()
  const layout=theme.panel?.wide?theme.panel:theme
  return portrait?layout.tall:layout.wide
 }
-function checkpoint(){undo.push(structuredClone(current()));if(undo.length>15)undo.shift()}
+function checkpoint(){undo.push(structuredClone(current()));if(undo.length>15){const old=undo.shift();if(!saveError)backgroundMedia.discard(old.clip)}}
 function redraw(){
  if(!$('stage'))return
  const theme=current()
- boxes=paint($('stage'),theme.panel?.id==='free'?theme:{...theme,panel:null},portrait,selected)
+ const adjusting=theme.image&&backgroundMedia.adjusting
+ const preview=adjusting||theme.panel?.id==='free'?theme:{...theme,panel:null}
+ boxes=paint($('stage'),preview,portrait,adjusting?-1:selected,false,theme.clip&&motionEnabled?performance.now()/1000:null)
 }
 function changedTheme(rebuild=true){
  if(current().panel?.id!=='free')current().panel=null
@@ -655,23 +674,22 @@ function editor(){
  let t=current(),items=widgets(),v=items[selected]
  page.innerHTML=`<div class=flow><button onclick="route('themes')">‹ 목록</button><input id=tname maxlength=26 value="${esc(t.name)}" class=grow><button id=undo>↶ 실행 취소</button><button onclick="orientEditor()" title="출력 방향도 함께 바뀝니다">${portrait?'가로':'세로'}로 전환</button><button class=prime onclick="apply(editorIndex);note('패널에 적용했습니다.')">패널 적용</button></div>
  <p>${t.panel&&t.panel.id!=='free'?'원본 위젯을 편집하면 이 배경은 원본 배치로 전환됩니다. ':''}위젯을 드래그해 이동하세요. 변경 사항은 자동 저장됩니다.</p>
+ <div class="mediaEdit card">
+ <div class=flow><button id=choose>사진 추가</button><input hidden type=file accept="image/png,image/jpeg,image/webp" id=photo>
+ <button id=chooseClip>GIF · 동영상 추가</button><span id=clipStatus role=status></span><button id=cancelClip hidden>취소</button>
+ <button class=bare id=noPhoto>제거</button>
+ ${t.image?`<button id=adjustBg>배경 조정</button><label>확대<input type=range min=100 max=500 step=1 id=bgZoom></label><output id=zoomValue></output>
+ <button id=bgCenter>가운데</button><button id=bgFit>전체 보기</button><button id=bgReset>채우기</button>`:''}</div>
+ <small id=adjustHelp hidden>드래그로 이동 · 휠로 확대/축소 · 가로와 세로는 따로 저장됩니다. 위젯을 옮기려면 배경 조정을 끄세요.</small>
+ </div>
  <div id=designer><div><canvas id=stage></canvas></div>
- <div class=card><div class=flow><label>배경<input type=color id=bg value="${t.bg}"><input type=color id=end value="${t.end}"></label>불투명도<input type=range id=opacity min=0 max=100 value=${t.opacity}><output id=op>${t.opacity}%</output><button id=choose>사진</button><input hidden type=file accept="image/png,image/jpeg,image/webp" id=photo><button class=bare id=noPhoto>제거</button></div>
+ <div class=card><div class=flow><label>배경<input type=color id=bg value="${t.bg}"><input type=color id=end value="${t.end}"></label>불투명도<input type=range id=opacity min=0 max=100 value=${t.opacity}><output id=op>${t.opacity}%</output></div>
  <div class="line flow"><select id=widgetType>${kinds.map(k=>'<option value="'+k+'">'+(titles[k]||k)+'</option>').join('')}</select><button id=addW>＋ 위젯</button><select class=grow id=which>${items.map((a,i)=>'<option value="'+i+'">'+(i+1)+' · '+(titles[a.key]||a.key)+'</option>').join('')}</select><button id=duplicate>복제</button><button id=removeW>삭제</button></div>
  ${!v?'':`<div class="line flow"><input class=grow id=caption placeholder="문구 또는 값 앞에 붙일 이름" maxlength=80 value="${esc(v.text)}"><input type=color id=color value="${v.color}"><label><input type=checkbox id=bold>굵게</label><label><input type=checkbox id=lock>이동 잠금</label><button id=front>맨 앞으로</button></div>
  <div class=flow>${['x','y','size','width'].map((k,i)=>'<label>'+['X %','Y %','크기','폭 %'][i]+'<input id="w'+k+'" type=number min=0 value="'+v[k]+'"></label>').join('')}<button id=center>가운데</button></div>`}
  <p>배경 불투명도를 0%로 설정하면 위젯만 표시됩니다.</p></div></div>`
- $('undo').disabled=!undo.length;$('undo').onclick=()=>{themes[editorIndex]=undo.pop();selected=0;changedTheme()}
+ $('undo').disabled=!undo.length;$('undo').onclick=()=>{themes[editorIndex]=undo.pop();selected=0;if(saveThemes())backgroundMedia.discard(t.clip);editor();tick(true)}
  $('tname').onchange=e=>alter(()=>t.name=e.target.value.trim()||'내 테마')
- $('choose').onclick=()=>$('photo').click()
- $('photo').onchange=async e=>{
- try{let file=e.target.files[0];if(!file||file.size>18000000)throw Error()
- let img=await createImageBitmap(file),c=document.createElement('canvas'),z=Math.min(1,1920/Math.max(img.width,img.height))
- c.width=img.width*z;c.height=img.height*z;c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
- let url=c.toDataURL('image/jpeg',.78);if(url.length>1250000)throw Error()
- if(t===current())alter(()=>t.image=url)
- }catch{note('사진을 읽지 못했습니다. 작은 JPG나 PNG를 선택하세요.')}}
- $('noPhoto').onclick=()=>alter(()=>{t.image='';t.scene=''})
  for(let k of ['bg','end','opacity']){$(k).onpointerdown=checkpoint;$(k).oninput=e=>{t[k]=k=='opacity'?+e.target.value:e.target.value;$('op').textContent=t.opacity+'%';redraw()};$(k).onchange=()=>changedTheme(false)}
  $('which').value=selected;$('which').onchange=e=>{selected=+e.target.value;editor()}
  $('addW').onclick=()=>{if(items.length>=32)return note('위젯은 최대 32개입니다.');alter(()=>{let k=$('widgetType').value;selected=items.push(W(k,6,40,58,mint,k=='TEXT'?'새 문구':sensorKeys.includes(k)?k+'  ':'',portrait?84:35))-1})}
@@ -694,6 +712,8 @@ function editor(){
  c.onpointermove=e=>{if(!dragItem||!c.hasPointerCapture(e.pointerId))return;let [x,y]=point(e),d=dragItem
  items[selected].x=+(clamp(x-d.dx,0,c.width-d.w)*100/c.width).toFixed(1);items[selected].y=+(clamp(y-d.dy,0,c.height-d.h)*100/c.height).toFixed(1);redraw()}
  c.onlostpointercapture=()=>{dragItem=null;changedTheme()}
+ backgroundMedia.bind(t,c)
+ if(t.clip)backgroundMedia.preview(c,t)
 }
 function orientEditor(){post('turn|'+Number(!portrait)+'|panel')}
 
@@ -723,6 +743,7 @@ function displayHardware(){
 }
 let lastOrientation=portrait,lastChoicePaint=0
 chrome.webview.addEventListener('message',e=>{
+ if(e.data==='motionFrame'){motionFrame();return}
  if(e.data.startsWith('img|'))return
  let [k,a,b,c,d,p,g,ct,gt]=e.data.split('|')
  if(k=='watch'){
@@ -751,8 +772,12 @@ chrome.webview.addEventListener('message',e=>{
  if(k=='panelToggle'){if(!connected){note('패널 연결 후 사용하세요.');return}$('blank').click()}
  if(k=='wake')$('wake').click()
  if(k=='off'){physical=false;lights()}
- if(k=='import'){
- try{let t=cleanTheme(JSON.parse(e.data.slice(7)));t.id='';t.panel??=null;themes.push(t);if(!saveThemes()){themes.pop();return}route('themes');note('가져온 테마를 목록 끝에 추가했습니다.')}catch{note('테마 파일을 읽을 수 없습니다.')}}
+ if(k==='clip'){backgroundMedia.result(a,b,c);return}
+ if(k=='import'||k==='clipImport'){
+ const id=k==='clipImport'?a:''
+ try{let t=cleanTheme(JSON.parse(e.data.slice(id?k.length+id.length+2:7)));t.clip=id
+ if(id&&!t.image)throw Error()
+ t.id='';t.panel??=null;themes.push(t);if(!saveThemes()){themes.pop();backgroundMedia.discard(id);return}route('themes');note('가져온 테마를 목록 끝에 추가했습니다.')}catch{backgroundMedia.discard(id);note('테마 파일을 읽을 수 없습니다.')}}
  if(k=='stats')connection()
  if(k=='on'||k=='off'){connected=k=='on';lights();log(connected?a+' 연결됨':'전송 중지');connection()}
  if(k=='note')log(a)
@@ -762,9 +787,3 @@ $('screen').addEventListener('click',selectPanelSensor)
 post('boot')
 route('home')
 setInterval(()=>{tick();if(view=='hardware')displayHardware()},1000)
-
-
-setInterval(()=>{
- const panel=themes[active]?.panel
- if(panel?.slots.some(slot=>slot.style==='fan'&&panelReading(slot.key)>0))tick()
-},150)

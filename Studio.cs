@@ -10,21 +10,26 @@ using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Generic;
 partial class App {
- Bitmap scene;bool solid,hideHud;int light=100;bool blackout,compat;  DateTime sentAt,slowUntil;
+ Bitmap scene;bool solid,hideHud;int light=100;bool blackout,compat,lockAutoOff,sessionLocked,systemSuspended;  DateTime sentAt,slowUntil,congestedUntil;
+ bool EffectiveBlackout{get{return blackout||(lockAutoOff&&(sessionLocked||systemSuspended));}}
  Music music=new Music();bool reading;string lastSong;
  [StructLayout(LayoutKind.Sequential)]struct InputTime{public uint cbSize, time;}
  [DllImport("user32.dll")]static extern bool GetLastInputInfo(ref InputTime t);
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
  void Watch(){
- if(panel!=null&&blackout&&!System.IO.Ports.SerialPort.GetPortNames().Contains(panel.port.PortName))Stop();
+ if(panel!=null&&EffectiveBlackout&&!System.IO.Ports.SerialPort.GetPortNames().Contains(panel.port.PortName))Stop();
  var t=new InputTime{cbSize=8};GetLastInputInfo(ref t);
  string app="";int id;GetWindowThreadProcessId(GetForegroundWindow(),out id);
  try{using(var p=Process.GetProcessById(id))app=p.ProcessName;}catch{}
  Post("watch|"+((uint)Environment.TickCount-t.time)/1000+"|"+app.Replace("|","")+"|"+(sentAt==default(DateTime)?"—":sentAt.ToString("HH:mm:ss"))+"|"+(panel!=null?"1":"0")+"|"+(wantsSend?"1":"0"));
  Pace();
  }
- void Pace(){timer.Interval=Math.Max(20,1000/Math.Max(1,blackout?2:(compat&&slowUntil>DateTime.UtcNow?Math.Min(fps,12):fps)));}
+ void Pace(){
+  var now=DateTime.UtcNow;
+  bool throttled=(compat&&slowUntil>now)||congestedUntil>now;
+  timer.Interval=Math.Max(20,1000/Math.Max(1,EffectiveBlackout?2:(throttled?Math.Min(fps,12):fps)));
+ }
  string temperatureWarning="";
  void DrawTemperatureWarning(Graphics g,Size size){
      if(String.IsNullOrEmpty(temperatureWarning))return;
@@ -41,7 +46,7 @@ partial class App {
  }
  void Compose(Bitmap frame){
  using(var g=Graphics.FromImage(frame)){
- if(blackout){g.Clear(Color.Black);return;}
+ if(EffectiveBlackout){g.Clear(Color.Black);return;}
  DrawTemperatureWarning(g,frame.Size);
  
  if(light<100&&(panel==null||!panel.HasBacklight))using(var b=new SolidBrush(Color.FromArgb(255*(100-light)/100,0,0,0)))g.FillRectangle(b,0,0,frame.Width,frame.Height);
@@ -62,7 +67,7 @@ partial class App {
          :new Rectangle(0,0,size.Width,size.Height*(100-sidePercent)/100);
  }
  void DrawSidePanel(Bitmap frame){
-     if(sidePanel==null||blackout)return;
+     if(sidePanel==null||EffectiveBlackout)return;
      var main=SourceBounds(frame.Size);
      var target=frame.Width>frame.Height
          ?new Rectangle(main.Right,0,frame.Width-main.Right,frame.Height)
@@ -114,14 +119,43 @@ partial class App {
  void RetryLink(){Stop();wantsSend=true;Post("sending|1");retryAt=DateTime.UtcNow.AddSeconds(5);timer.Start();Connect();}
  void SendLevel(){
  if(panel==null)return;
- try{panel.Backlight(blackout?0:light);}
+ try{panel.Backlight(EffectiveBlackout?0:light);}
  catch(Exception e){Stop();retryAt=DateTime.UtcNow.AddSeconds(2);Alert("밝기 전송 실패 · "+e.Message);}
  }
+ void ApplyPowerState(bool wasOff){
+  bool nowOff=EffectiveBlackout;
+  if(wasOff!=nowOff){frames=0;stats.Restart();if(!nowOff&&panel!=null)panel.ResetFrameCache();}
+  Pace();timer.Start();SendLevel();
+  if(!nowOff)RequestFrame();
+ }
+ void OnSessionSwitch(object s,SessionSwitchEventArgs e){
+  if(closing||IsDisposed||!IsHandleCreated)return;
+  bool next=e.Reason==SessionSwitchReason.SessionLock?true:e.Reason==SessionSwitchReason.SessionUnlock?false:sessionLocked;
+  if(next==sessionLocked)return;
+  BeginInvoke(new Action(()=>{
+   if(closing)return;
+   bool wasOff=EffectiveBlackout;
+   sessionLocked=next;
+   StudioLog.Write("power.session locked="+sessionLocked);
+   ApplyPowerState(wasOff);
+  }));
+ }
+ void OnPowerModeChanged(object s,PowerModeChangedEventArgs e){
+  if(closing||IsDisposed||!IsHandleCreated)return;
+  bool next=e.Mode==PowerModes.Suspend?true:e.Mode==PowerModes.Resume?false:systemSuspended;
+  if(next==systemSuspended)return;
+  BeginInvoke(new Action(()=>{
+   if(closing)return;
+   bool wasOff=EffectiveBlackout;
+   systemSuspended=next;
+   StudioLog.Write("power.mode suspended="+systemSuspended);
+   ApplyPowerState(wasOff);
+  }));
+ }
  void Wake(){blackout=false;light=100;Post("wake");if(panel==null)RetryLink();else SendLevel();Pace();RequestFrame();}
- void SnapshotTheme(string data){
- using(var d=new SaveFileDialog{Filter=StudioLanguage.Text("Studio 테마","Studio Theme","Studio テーマ","Studio 主题")+"|*.nkp02",FileName="Studio-Theme.nkp02"})if(d.ShowDialog(this)==DialogResult.OK)File.WriteAllText(d.FileName,data);}
+ void SnapshotTheme(string data,string clip=null){
+ using(var d=new SaveFileDialog{Filter=StudioLanguage.Text("Studio 테마","Studio Theme","Studio テーマ","Studio 主题")+"|*.nkp02",FileName="Studio-Theme.nkp02"})if(d.ShowDialog(this)==DialogResult.OK){if(clip==null)File.WriteAllText(d.FileName,data);else WriteClipTheme(d.FileName,data,clip);}}
  void ImportTheme(){
  using(var d=new OpenFileDialog{Filter=StudioLanguage.Text("Studio 테마","Studio Theme","Studio テーマ","Studio 主题")+"|*.nkp02"})if(d.ShowDialog(this)==DialogResult.OK){
- if(new FileInfo(d.FileName).Length>3000000)throw new Exception("3 MB 이하 테마만 가져올 수 있습니다.");
- Post("import|"+File.ReadAllText(d.FileName));}}
+ ReadThemeFile(d.FileName);}}
 }

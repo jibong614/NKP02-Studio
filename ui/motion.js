@@ -1,15 +1,131 @@
 // Motion is drawn in panel coordinates, before the clock, sensors and overlay.
 const movingScenes=new Set(['rain','pixel3','lantern',...Object.keys(sceneEffects),...liveSeries.map(item=>item.scene),...atlasSeries.map(item=>item.scene),...pixelSeries.map(item=>item.scene)])
 function hasMotion(theme){
- return !!theme&&!theme.image&&(theme.scene?movingScenes.has(theme.scene):!!presetEffect(theme))
+ if(theme?.image)return !!theme.clip
+ return !!theme&&(theme.scene?movingScenes.has(theme.scene)||essentials.some(([id])=>id===theme.scene):!!presetEffect(theme))
 }
 
 // These factory backgrounds have no photo. Use their original palettes as
 // the identifier so saved and renamed presets keep the same animation.
 function presetEffect(theme){
  if(theme.bg==='#091934'&&theme.end==='#174f58')return auroraCurtain
-
+ if(theme.bg==='#161429'&&theme.end==='#45335d')return playbackSilk
+ if(theme.bg==='#071a23'&&theme.end==='#123543')return thermalFlow
+ if(theme.bg==='#080b10'&&theme.end==='#121824')return monoSweep
 }
+
+// A quiet carrier wave remains when playback pauses. The recent peak history
+// changes the amplitude along the ribbon without moving the cover or text.
+function playbackSilk(g,tall,time){
+ const t=time??0,w=tall?462:1920,h=tall?1920:462
+ const energy=time===null?0:peaks.slice(-6).reduce((s,p)=>s+p,0)/6
+ const band=g.createLinearGradient(0,0,w,0)
+ band.addColorStop(0,'#8772ff')
+ band.addColorStop(.47,'#c3a4ff')
+ band.addColorStop(1,'#76f9de')
+ g.strokeStyle=band
+ const opacity=g.globalAlpha
+ for(let j=0;j<19;j++){
+  const k=j/18
+  g.globalAlpha=opacity*(j%6===0?.54:.19)
+  g.lineWidth=j%6===0?2.8:1.35
+  g.beginPath()
+  for(let i=0;i<=144;i++){
+   const u=i/144
+   const peak=time===null?0:peaks[Math.round(u*(peaks.length-1))]
+   const height=(tall?65:18)*(1+.55*energy+.24*peak)
+   const wave=.72*Math.sin(u*7.4+t*1.04+k*2.1)+.36*Math.sin(u*13.2-t*.81-k*1.6)
+   g.lineTo(u*w,h*(tall?.69:.916)+height*wave+(k-.5)*(tall?39:16))
+  }
+  g.stroke()
+ }
+}
+
+// Each stream follows its own sensor. Missing readings leave only a grey track.
+function thermalFlow(g,tall,time){
+ const t=time??0
+ const keys=['CPU TEMP','GPU TEMP','BOARD','CPU FAN','GPU FAN1','SYS 1']
+ for(const [i,key] of keys.entries()){
+  const fan=i>=3,n=panelReading(key)
+  const x=tall?32:77+i%3*614,y=tall?211+i*288:174+Math.floor(i/3)*199
+  const width=tall?392:528
+  const ratio=clamp((n??0)/(fan?3000:100),0,1)
+  const color=fan?'#80d5ff':n>=85?'#ff8364':n>=65?'#ffce82':'#64edd7'
+  g.save()
+  g.translate(x,y)
+  for(let j=0;j<38;j++){
+   g.fillStyle=j/38<ratio?color+'aa':'#8fb8ca33'
+   g.fillRect(j*width/38,0,width/38-3,10)
+  }
+  if(n>0){
+   g.strokeStyle=color
+   g.lineWidth=2.5
+   if(fan){
+    // Keep the hub fixed and indicate airflow only when the fan is running.
+    g.save();g.translate(26,52);g.rotate(t*1.18+i)
+    g.fillStyle=color
+    for(let blade=0;blade<6;blade++){
+     g.rotate(Math.PI/3)
+     g.beginPath();g.ellipse(15,0,10,5,.62,0,Math.PI*2);g.fill()
+    }
+    g.beginPath();g.arc(0,0,5,0,Math.PI*2);g.fill();g.restore()
+    for(let row=0;row<3;row++){
+     const y=34+row*16
+     const length=width-68
+     for(let j=0;j<6;j++){
+      const u=(j/6+t*.17+row*.25)%1
+      g.fillStyle=color+'aa'
+      g.fillRect(66+u*(length-34),y,34*Math.sin(u*Math.PI),3)
+     }
+    }
+   }else for(let j=0;j<3;j++){
+    g.beginPath()
+    for(let k=0;k<=90;k++){
+     const u=k/90
+     const wave=Math.sin(u*10-t*1.7+j*.86+i*1.53)
+     const amp=(8+ratio*21)*Math.sin(Math.PI*u)
+     g.lineTo(u*width,34+wave*amp+j*4)
+    }
+    g.strokeStyle=color+['a8','69','40'][j]
+    g.stroke()
+   }
+  }
+  g.restore()
+ }
+}
+
+function monoSweep(g,tall,time){
+ const tau=2*Math.PI,r=tall?182:187
+ if(tall){
+  const sec=time===null?-1:new Date().getSeconds()
+  for(let i=0;i<60;i++){
+   const x=60+i%10*38,y=1195+Math.floor(i/10)*90
+   g.fillStyle=i===sec?'#89dbff':i<sec?'#a8bdda99':'#a8bdda29'
+   g.beginPath();g.arc(x,y,i===sec?11:5,0,tau);g.fill()
+  }
+ }
+ g.translate(tall?231:1620,tall?559:231)
+ g.strokeStyle='#a7b8d247';g.lineWidth=2
+ g.beginPath();g.arc(0,0,r+12,0,tau);g.stroke()
+ for(let i=0;i<60;i++){
+  g.fillStyle=i%5?'#c7d3e975':'#e6efff'
+  g.fillRect(-1.5,-r,3,i%5?9:22);g.rotate(tau/60)
+ }
+ // Use wall time instead of elapsed animation time so the hands stay in sync.
+ if(time===null)return
+ const now=new Date()
+ const seconds=now.getSeconds()+now.getMilliseconds()/1000
+ const minutes=now.getMinutes()+seconds/60
+ const hours=now.getHours()%12+minutes/60
+ g.lineCap='round'
+ for(const [fraction,length,line,color] of [[hours/12,.48,12,'#f2f6ff'],[minutes/60,.76,7,'#d1deed'],[seconds/60,.92,3,'#89dbff']]){
+  g.save();g.rotate(fraction*tau)
+  g.strokeStyle=color;g.lineWidth=line
+  g.beginPath();g.moveTo(0,line===3?34:0);g.lineTo(0,-r*length);g.stroke();g.restore()
+ }
+ g.fillStyle='#89dbff';g.beginPath();g.arc(0,0,9,0,tau);g.fill()
+}
+
 
 // Composite the complete light field once. Fractional strip edges otherwise
 // leave repeated seams in portrait mode and downscaled previews.
@@ -291,7 +407,8 @@ function drawMotion(g,theme,tall,seconds){
  const scene=theme.scene
  if(!scene){
 
-  presetEffect(theme)(g,tall,seconds)
+  const effect=presetEffect(theme)
+  effect(g,tall,effect===auroraCurtain?seconds??0:seconds)
  }else if(scene==='rain')rainMotion(g,tall,seconds)
  else if(scene==='lantern')lanternMotion(g,tall,seconds)
  else if(scene==='pixel3')windmillMotion(g,tall,seconds)
