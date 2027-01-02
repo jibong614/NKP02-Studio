@@ -7,6 +7,6 @@ using System.Reflection;
 
 internal static class StudioVersion
 {
-    public const string Number = "1.0.28";
+    public const string Number = "1.0.29";
     public const string Label = "v" + Number;
 }

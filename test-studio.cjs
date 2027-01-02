@@ -12,8 +12,8 @@ const lights=()=>{},connection=()=>{},persist=()=>{},sends=[],post=v=>sends.push
 const layer={toDataURL:()=> 'data:,test'}
 paint=()=>[]
 `+code.slice(start,end)+`
-assert.equal(themes.length,262)
-assert.equal(themes.filter(hasMotion).length,258)
+assert.equal(themes.length,266)
+assert.equal(themes.filter(hasMotion).length,262)
 for(const {scene} of [...atlasSeries,...cuteSeries]){
  assert.equal(themes.filter(t=>t.scene===scene).length,1)
  assert.equal(typeof pixelWorlds.scenes[scene],'function')
@@ -93,12 +93,12 @@ motionEnabled=true;tick(true)
 delete themes[0].panel
 assert.deepEqual(themes.slice(6,10).map(t=>t.scene).join(','),'ridge,metro,stars,sea')
 for(const t of themes){const round=cleanTheme(JSON.parse(JSON.stringify(t)));assert.equal(round.name,t.name);assert.equal(round.scene,t.scene||"");assert.equal(round.wide.length,t.wide.length);assert.ok(round.wide.length&&round.tall.length)}
-assert.equal(themes.filter(isPixelArt).length,66)
+assert.equal(themes.filter(isPixelArt).length,70)
 assert.equal(new Set(Object.values(gameSubjects).flat()).size,24)
 for(const t of themes.filter(t=>photos[t.scene]?.group==='pixel'))assert.ok(Object.hasOwn(gameGroup,t.scene))
 assert.equal(themeGroup({scene:'pixelCamp',image:'custom'}),'other')
 assert.ok(themes.every(t=>categoryByFamily[themeGroup(t)]))
-const counts={ridge:6,metro:7,stars:6,sea:6,cats:11,dogs:11,wildlife:14,mood:8,spring:6,summer:6,autumn:6,winter:6,christmas:6,halloween:6,newyear:6,valentine:6,chuseok:6,cute:7,arcade:7,quest:6,journey:6,friends:6,fantasy:7,cozy:6,cyber:7,orient:6,reef:6,orbit:7,motor:6,sweet:6,garden:6,fluid:6,vintage:6,voyage:7,tiny:6,engine:6,climate:7,other:12}
+const counts={ridge:6,metro:7,stars:6,sea:6,cats:11,dogs:11,wildlife:14,mood:8,spring:6,summer:6,autumn:6,winter:6,christmas:6,halloween:6,newyear:6,valentine:6,chuseok:6,cute:7,arcade:7,quest:7,journey:6,friends:6,fantasy:7,cozy:6,cyber:7,orient:7,reef:6,orbit:7,motor:6,sweet:6,garden:6,fluid:6,vintage:6,voyage:8,tiny:6,engine:7,climate:7,other:12}
 assert.equal(Object.keys(themeFamilies).join(','),Object.keys(counts).join(','))
 assert.equal(Object.values(themeCategories).flat().sort().join(','),Object.keys(counts).sort().join(','))
 for(const [group,count] of Object.entries(counts)){
@@ -129,5 +129,5 @@ assert.equal(hudBlock(-3,true),'focus')
 assert.equal(hudBlock(-2,true),'idle')
 prefs.on=false;tick(true);assert.equal(sends.at(-1),'layer|');assert.equal(animatedTheme,null);motionFrame();assert.equal(sends.at(-1),'motionDone')
 assert.equal(cleanTheme({...themes[0],image:'file:///a'}).image,'')
-console.log('262 themes, import, game, idle, restore, rotation skips, transparency and disable OK')
+console.log('266 themes, import, game, idle, restore, rotation skips, transparency and disable OK')
 `,context)
