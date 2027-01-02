@@ -48,7 +48,8 @@ const sceneEffects={
  fluid0:glassRings,fluid1:silk,fluid2:goldMarble,fluid3:inkCloud,fluid4:prism,fluid5:lightRibbon,
  engine0:watchwork,engine5:turbineMotion,
  arcadenight:arcadeNightMotion,neogeosunset:neoGeoSunsetMotion,snescyber:snesCyberMotion,snescastle:snesCastleMotion,
- neogeodojo:neoGeoDojoMotion,snesairship:snesAirshipMotion,neogeohangar:neoGeoHangarMotion,sneslibrary:snesLibraryMotion
+ neogeodojo:neoGeoDojoMotion,snesairship:snesAirshipMotion,neogeohangar:neoGeoHangarMotion,sneslibrary:snesLibraryMotion,
+ snesabyss:snesAbyssMotion,neogeostation:neoGeoStationMotion,snessnowtrain:snesSnowTrainMotion,neogeotemple:neoGeoTempleMotion
 }
 
 function localEffect(g,scene,tall,seconds){
@@ -5555,6 +5556,79 @@ function snesLibraryMotion(g,tall,seconds){
   const a=.28+.55*Math.max(0,Math.sin(t*2.9+i*1.5))
   g.fillStyle='rgba(255,228,140,'+a.toFixed(2)+')'
   g.fillRect(dx,dy,1.4,1.4)
+ }
+ g.restore()
+}
+
+function snesAbyssMotion(g,tall,seconds){
+ const t=seconds??0
+ g.save()
+ for(let i=0;i<18;i++){
+  const bx=(tall?18:240)+((i*37+Math.sin(t*1.6+i)*4)%(tall?88:380))
+  const by=(tall?485:150)-((i*23+t*18)%(tall?240:145))
+  g.strokeStyle='rgba(170,245,255,0.38)';g.lineWidth=.8
+  g.beginPath();g.arc(bx,by,1.2+(i%3)*.6,0,Math.PI*2);g.stroke()
+ }
+ const jellies=tall?[[38,270,'#48f0ff'],[82,310,'#c488ff']]:[[382,42,'#48f0ff'],[532,38,'#c488ff'],[306,84,'#68b8ff']]
+ for(const [i,[x,y,c]] of jellies.entries()){
+  glow(g,x,y+Math.sin(t*2+i)*2.5,16,c,.18+.10*Math.sin(t*2.8+i))
+ }
+ glow(g,tall?34:288,tall?338:52,tall?22:28,'#ffe898',.16+.08*Math.sin(t*2.4))
+ g.restore()
+}
+
+function neoGeoStationMotion(g,tall,seconds){
+ const t=seconds??0
+ g.save()
+ const conduits=tall?[[32,265],[78,280]]:[[340,48],[460,44],[580,44]]
+ for(const [i,[x,y]] of conduits.entries())glow(g,x,y,18,'#48f0ff',.16+.10*Math.sin(t*3.2+i*1.5))
+ const beacons=tall?[[28,410],[86,422]]:[[365,104],[545,108],[435,96]]
+ for(const [i,[x,y]] of beacons.entries()){
+  glow(g,x,y,12,'#ff9442',.14+.18*Math.max(0,Math.sin(t*3.6+i*2.1)))
+ }
+ if(!tall){
+  const fx=220+((t*18)%180)
+  glow(g,fx-12,138,14,'#ff8848',.28)
+ }
+ g.restore()
+}
+
+function snesSnowTrainMotion(g,tall,seconds){
+ const t=seconds??0,w=tall?120:640,h=tall?499:154
+ g.save()
+ for(let i=0;i<26;i++){
+  const sx=(i*43+t*14+Math.sin(t*1.4+i)*6)%w
+  const sy=(i*29+t*22)%h
+  g.fillStyle='rgba(235,248,255,0.45)'
+  g.beginPath();g.arc(sx,sy,.9+(i%3)*.4,0,Math.PI*2);g.fill()
+ }
+ glow(g,tall?28:350,tall?392:128,tall?22:26,'#ffe498',.18+.08*Math.sin(t*2.6))
+ for(let i=0;i<7;i++){
+  const u=(t*.38+i*.14)%1
+  const px=(tall?56:385)+u*(tall?34:72),py=(tall?345:92)-u*(tall?36:34)
+  glow(g,px,py,5+u*9,'#d8e8ff',(1-u)*.18)
+ }
+ g.restore()
+}
+
+function neoGeoTempleMotion(g,tall,seconds){
+ const t=seconds??0
+ g.save()
+ glow(g,tall?64:448,tall?385:108,tall?26:32,'#48ffc0',.20+.12*Math.sin(t*2.4))
+ const rx=tall?84:558,ry0=tall?310:42
+ for(let i=0;i<10;i++){
+  const u=(t*.9+i*.1)%1
+  const y=ry0+u*(tall?145:92)
+  g.fillStyle='rgba(195,248,255,0.30)'
+  g.fillRect(rx+(i%3)*5,y,1.4,4.5)
+ }
+ for(let i=0;i<14;i++){
+  const fx=(tall?10:220)+((i*47+t*8)%(tall?100:400))
+  const fy=(tall?280:30)+Math.sin(t*2.1+i*1.4)*(tall?30:18)+(i%4)*18
+  const a=.30+.55*Math.max(0,Math.sin(t*3.3+i*1.6))
+  glow(g,fx,fy,5,'#98ff98',a*.4)
+  g.fillStyle='rgba(205,255,155,'+a.toFixed(2)+')'
+  g.fillRect(fx,fy,1.5,1.5)
  }
  g.restore()
 }

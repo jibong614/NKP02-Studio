@@ -672,7 +672,11 @@ const moodSeries=[
  {scene:'neogeodojo',name:'네오지오 도장 야경',group:'orient',side:'right',accent:'#ffd27d',metrics:['CPU TEMP','GPU TEMP']},
  {scene:'snesairship',name:'하늘 비공정',group:'voyage',side:'right',accent:'#9ce8ff',metrics:['FPS','CPU TEMP']},
  {scene:'neogeohangar',name:'비밀 격납고',group:'engine',side:'right',accent:'#ffa45b',metrics:['GPU TEMP','CPU']},
- {scene:'sneslibrary',name:'마법 도서관',group:'quest',side:'right',accent:'#d8b8ff',metrics:['RAM GB','CPU TEMP']}
+ {scene:'sneslibrary',name:'마법 도서관',group:'quest',side:'right',accent:'#d8b8ff',metrics:['RAM GB','CPU TEMP']},
+ {scene:'snesabyss',name:'심해 잠수정 기지',group:'sea',side:'right',accent:'#6bf2ff',metrics:['CPU TEMP','GPU TEMP']},
+ {scene:'neogeostation',name:'우주 정거장 도크',group:'orbit',side:'right',accent:'#86d9ff',metrics:['FPS','GPU TEMP']},
+ {scene:'snessnowtrain',name:'설원 증기 열차',group:'ridge',side:'right',accent:'#a8e8ff',metrics:['CPU TEMP','RAM GB']},
+ {scene:'neogeotemple',name:'고대 정글 유적',group:'garden',side:'right',accent:'#78f4b8',metrics:['GPU TEMP','FPS']}
 ].map(photo=>({...photo,group:photo.group||'mood'}))
 
 const seasonNames={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}
@@ -1141,7 +1145,7 @@ const gameSubjects={
  friends:['pixelCamp','pixelPond','pixelBun','pixelShrine','pixelBath','pixelLagoon']
 }
 const gameGroup=Object.fromEntries(Object.entries(gameSubjects).flatMap(([group,ids])=>ids.map(id=>[id,group])))
-const pixelArtScenes=new Set([...Object.keys(gameGroup),...atlasSeries.map(a=>a.scene),...cuteSeries.map(a=>a.scene),'arcadenight','neogeosunset','snescyber','snescastle','neogeodojo','snesairship','neogeohangar','sneslibrary'])
+const pixelArtScenes=new Set([...Object.keys(gameGroup),...atlasSeries.map(a=>a.scene),...cuteSeries.map(a=>a.scene),'arcadenight','neogeosunset','snescyber','snescastle','neogeodojo','snesairship','neogeohangar','sneslibrary','snesabyss','neogeostation','snessnowtrain','neogeotemple'])
 const isPixelArt=t=>!t.image&&pixelArtScenes.has(t.scene)
 const themeFamilies={
  ridge:'설산·산악',metro:'도시',stars:'별·오로라',sea:'바다',
